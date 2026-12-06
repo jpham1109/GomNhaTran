@@ -103,9 +103,10 @@
   --container-page: 90rem;
   --gutter: 1.25rem;
   --section-space: 6rem;
-  /* Rendered height of the sticky site header (components/Navbar.tsx:
-     h-18 logo + py-4). Keep in sync when the Navbar changes. */
-  --header-height: 6.5rem;
+  /* Rendered height of the sticky site header (components/Navbar.tsx):
+     h-12 seal + py-4 = 80px; from lg, h-16 + py-6 = 112px. No bottom
+     border. Measured in the browser — keep in sync when the Navbar changes. */
+  --header-height: 5rem;
 }
 
 @media (width >= theme(--breakpoint-md)) {
@@ -119,6 +120,7 @@
   :root {
     --gutter: 3rem;
     --section-space: 11rem;
+    --header-height: 7rem;
   }
 }
 

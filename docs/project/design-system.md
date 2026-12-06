@@ -25,7 +25,7 @@
 | Homepage | v0 design | ⬜ Needs migration — still canvas ground, pre-design sections |
 | Contact page | Paper ground, form treatment TBD | ⬜ Needs migration — still EditorialPanel on canvas |
 | Collection detail, Product, About | Paper ground | ⬜ Needs design + migration |
-| Navbar (shared chrome) | v0 header (ivory, wordmark lockup, scroll state) | ⬜ Needs approval + migration — still green bar |
+| Navbar (shared chrome) | v0 header (ivory, wordmark lockup) | ✅ Implemented (PR 4) — ivory `surface-paper` on every page; no shrink-on-scroll by decision |
 | Footer (shared chrome) | v0 deep bamboo footer (columns, stores, contact) | ⬜ Needs approval + migration — still minimal canvas footer |
 | `body` / `Canvas` ground | Paper | ⬜ Still bamboo canvas — flip once the pages above are migrated |
 
@@ -280,7 +280,21 @@ Supporting accents are secondary. They must never compete with the bamboo canvas
   Contact page redesign.
 
 **Current:** `body` and `Canvas` still paint the bamboo canvas; only `/collections` sets
-`surface-paper` on its `<main>`, between the unchanged green Navbar and Footer.
+`surface-paper` on its `<main>`. The Navbar is ivory on every page (over green on legacy
+pages); the Footer is still the green canvas footer.
+
+## Site header (Navbar)
+
+- Sticky, `surface-paper`, no bottom border (header and ivory page meet seamlessly, per v0), content on `container-page`.
+- Lockup (links to `/`, no separate Home item): mono seal (`h-12` → `lg:h-16`), "Gốm Nhà Trần"
+  in Playfair (`1.375rem` → `lg:1.75rem`), "BÁT TRÀNG" subtitle (`0.6875rem` → `lg:0.75rem`,
+  uppercase, tracking 0.16em, 75% opacity). Both text lines carry `lang="vi"`.
+- Links use `text-nav font-medium` with a `::after` underline that grows on hover and stays
+  for the active route (`data-active`, set by `NavLink`).
+- Mobile (< md): a "Menu" toggle opens a full-width ivory panel below the header with
+  Playfair `text-h3` links. Escape and outside click close it; focus moves to the first link
+  on open and back to the toggle on close.
+- Stable height (no shrink on scroll): 80px below `lg`, 112px from `lg`.
 
 ## Legacy — Canvas + Editorial Panel (current on Contact; superseded)
 
@@ -435,7 +449,8 @@ Ceramics photography should feel natural and material:
   `surface-paper` sets the ring to `bamboo-main`. Cards with a stretched link draw the ring on
   the card (`has-[a:focus-visible]`) rather than on the link.
 - Cards with a stretched link have one tab stop whose accessible name is the title.
-- **Sticky header offset:** `--header-height` (6.5rem, the Navbar's rendered height) drives
+- **Sticky header offset:** `--header-height` (5rem / 80px; 7rem / 112px from `lg` —
+  the Navbar's measured height) drives
   `html { scroll-padding-top: calc(var(--header-height) + 1rem) }`, so focus, anchor and
   `scrollIntoView` targets never land under the sticky header (WCAG 2.4.11). Update the token
   whenever the Navbar height changes.

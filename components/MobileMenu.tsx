@@ -1,20 +1,20 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import Link from 'next/link'
 import type { SanityNavItem } from '@/lib/sanity/types'
-import SmartLink from '@/components/SmartLink'
-
-type FallbackItem = { readonly label: string; readonly href: string }
+import NavLink from '@/components/NavLink'
 
 type MobileMenuProps = {
+  // CMS navigation, or the Navbar's fallback when none is published.
   items: SanityNavItem[]
-  fallback: readonly FallbackItem[]
 }
 
-export default function MobileMenu({ items, fallback }: MobileMenuProps) {
+// Same underline treatment as the desktop nav (::after, see Navbar.tsx).
+const mobileLink =
+  "relative inline-block py-1 font-serif text-h3 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current after:content-[''] data-active:after:scale-x-100"
+
+export default function MobileMenu({ items }: MobileMenuProps) {
   const [open, setOpen] = useState(false)
-  const hasCmsNav = items.length > 0
 
   const containerRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -68,38 +68,31 @@ export default function MobileMenu({ items, fallback }: MobileMenuProps) {
         aria-expanded={open}
         aria-controls="mobile-nav"
         aria-label={open ? 'Close menu' : 'Open menu'}
-        className="p-2"
+        className="-mr-2 flex h-12 items-center gap-2 px-2 text-nav font-medium sm:gap-3"
       >
-        <span aria-hidden="true">{open ? '✕' : '☰'}</span>
+        <span aria-hidden="true">{open ? 'Close' : 'Menu'}</span>
+        <span aria-hidden="true" className="flex w-6 flex-col gap-1.5">
+          <span className="h-px w-full bg-current" />
+          <span className="h-px w-4 self-end bg-current" />
+        </span>
       </button>
 
+      {/* Positioned against the sticky <header>, so it spans the full width below it. */}
       {open && (
         <nav
           ref={navRef}
           id="mobile-nav"
           aria-label="Mobile navigation"
-          className="absolute inset-x-0 top-full border-b border-stone-200 bg-white"
+          className="absolute inset-x-0 top-full border-b border-border-subtle bg-panel text-text-primary"
         >
-          <ul className="flex flex-col gap-4 list-none m-0 px-4 py-4">
-            {hasCmsNav
-              ? items.map((item) => (
-                  <li key={item._key}>
-                    <SmartLink
-                      link={item.link}
-                      className="block"
-                      onClick={() => setOpen(false)}
-                    >
-                      {item.label}
-                    </SmartLink>
-                  </li>
-                ))
-              : fallback.map((item) => (
-                  <li key={item.href}>
-                    <Link href={item.href} className="block" onClick={() => setOpen(false)}>
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
+          <ul className="container-page m-0 flex list-none flex-col py-2">
+            {items.map((item) => (
+              <li key={item._key} className="border-b border-border-subtle py-3 last:border-b-0">
+                <NavLink link={item.link} className={mobileLink} onClick={() => setOpen(false)}>
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
           </ul>
         </nav>
       )}
