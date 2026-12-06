@@ -54,10 +54,11 @@ See the Migration Status table in `docs/project/design-system.md`.
 - ✅ v0 design system tokens added (fluid type, layout rhythm, motion, focus) — additive only
 - ✅ Collections index `/collections` built to v0 design (`collectionsPage` singleton + fallbacks)
 - ⬜ Homepage rebuilt to v0 design (v0 sections: hero, story teaser, featured collection, craft process, brand statement, stores)
-- ⬜ Navbar + Footer migrated to v0 chrome _(needs explicit approval)_
+- 🔄 Navbar migrated to v0 header + "Site page" CMS link type _(PR 4, `design/navbar-v0`, awaiting review)_
+- ⬜ Footer migrated to v0 deep bamboo footer _(needs explicit approval)_
 - ⬜ Flip `body`/`Canvas` ground to paper once pages are migrated
 - ⬜ Contact, Collection detail, Product, About migrated to paper ground _(About/Collection/Product need designs)_
-- ⬜ Fix unlayered `a { color: inherit }` in `globals.css` — it overrides every `text-*` utility on links (e.g. Contact `hover:text-bamboo-main` never applies). Moving it into `@layer base` will change link colors on existing pages, so do it with the chrome migration.
+- ⬜ Fix unlayered `a { color: inherit }` in `globals.css` — it overrides every `text-*` utility on links (e.g. Contact `hover:text-bamboo-main` never applies). Moving it into `@layer base` will change link colors on existing pages, so do it with the Footer migration or the paper-ground flip (the Navbar works around it with `::after` underlines).
 - ⬜ Add ESLint (no lint config or script exists; `next build` no longer lints in Next 16)
 - ⬜ Collections ordering — currently `_createdAt asc`; add an orderable field if editors need control
 - ⬜ Remaining components migrated to semantic tokens _(follows layout build-out)_

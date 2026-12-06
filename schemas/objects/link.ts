@@ -1,4 +1,5 @@
 import { defineType, defineField } from 'sanity'
+import { SITE_PAGES } from '../../lib/links/sitePages'
 
 export default defineType({
   name: 'link',
@@ -12,6 +13,7 @@ export default defineType({
       options: {
         list: [
           { title: 'Internal Page', value: 'internal' },
+          { title: 'Site Page', value: 'page' },
           { title: 'External URL', value: 'external' },
         ],
         layout: 'radio',
@@ -34,6 +36,23 @@ export default defineType({
         Rule.custom((value, context) => {
           const linkType = (context.parent as { linkType?: string })?.linkType
           if (linkType === 'internal' && !value) return 'Select an internal page.'
+          return true
+        }),
+    }),
+    defineField({
+      name: 'page',
+      title: 'Site Page',
+      type: 'string',
+      description: 'A fixed page of the website. Works without any document being published.',
+      options: {
+        list: Object.entries(SITE_PAGES).map(([value, { title }]) => ({ title, value })),
+        layout: 'radio',
+      },
+      hidden: ({ parent }) => parent?.linkType !== 'page',
+      validation: Rule =>
+        Rule.custom((value, context) => {
+          const linkType = (context.parent as { linkType?: string })?.linkType
+          if (linkType === 'page' && !value) return 'Select a site page.'
           return true
         }),
     }),

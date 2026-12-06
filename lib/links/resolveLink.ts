@@ -14,6 +14,7 @@
  */
 
 import { getSafeHref } from './getSafeHref'
+import { SITE_PAGES } from './sitePages'
 import type { SanityLink, SanityInternalRef } from '../sanity/types'
 
 // ── Output type ────────────────────────────────────────────────────────────
@@ -122,11 +123,12 @@ export function resolveInternalHref(ref: SanityInternalRef): string {
 /**
  * Resolves a SanityLink to a ResolvedLink.
  *
- * Handles three states:
+ * Handles four states:
  *  1. External link  → sanitize href, isExternal: true, openInNewTab: true
- *  2. Internal link  → resolve to route, isExternal: false, openInNewTab: false
- *  3. Broken link    → internalLink is null despite linkType: 'internal'
- *                      (editor set type but didn't pick a page) → href: '#'
+ *  2. Site page      → fixed route from SITE_PAGES, isExternal: false, openInNewTab: false
+ *  3. Internal link  → resolve to route, isExternal: false, openInNewTab: false
+ *  4. Broken link    → no target despite the link type (editor set the type but
+ *                      didn't pick a page, or a site page was removed) → href: '#'
  */
 export function resolveLink(link: SanityLink): ResolvedLink {
 	if (link.linkType === 'external') {
@@ -135,6 +137,15 @@ export function resolveLink(link: SanityLink): ResolvedLink {
 			isExternal: true,
 			openInNewTab: true,
 		}
+	}
+
+	if (link.linkType === 'page') {
+		// hasOwn guards against unknown keys from CMS data (e.g. a removed option).
+		if (!link.page || !Object.hasOwn(SITE_PAGES, link.page)) {
+			devWarn(`[resolveLink] unknown or missing site page: "${link.page}"`)
+			return { href: '#', isExternal: false, openInNewTab: false }
+		}
+		return { href: SITE_PAGES[link.page].href, isExternal: false, openInNewTab: false }
 	}
 
 	// linkType === 'internal'

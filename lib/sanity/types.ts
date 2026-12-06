@@ -12,6 +12,8 @@
  *  - Portable Text blocks retain their raw shape for use with @portabletext/react
  */
 
+import type { SITE_PAGES } from '@/lib/links/sitePages'
+
 // ── Shared primitives ──────────────────────────────────────────────────────
 
 /**
@@ -37,10 +39,18 @@ export type SanityInternalRef = {
   slug: string | null
 }
 
-/** Resolved link object. Exactly one of internalLink/href will be populated. */
+/** Key of a fixed site destination (linkType 'page'), from lib/links/sitePages.ts. */
+export type SanitySitePage = keyof typeof SITE_PAGES
+
+/**
+ * Resolved link object. Exactly one of internalLink / page / href is populated,
+ * matching linkType. `page` is optional because Portable Text link marks
+ * (richText.ts) don't offer the Site Page type and don't project it.
+ */
 export type SanityLink = {
-  linkType: 'internal' | 'external'
+  linkType: 'internal' | 'external' | 'page'
   internalLink: SanityInternalRef | null
+  page?: SanitySitePage | null
   href: string | null
 }
 

@@ -72,10 +72,12 @@ const SEO_FIELDS = `
 /**
  * Resolves a link object.
  * internalLink is dereferenced to { _type, slug } so resolveLink() can map it to a route.
+ * page is the fixed site-page key for linkType 'page' (see lib/links/sitePages.ts).
  * slug.current is unwrapped to a plain string. Null for singleton pages without a slug.
  */
 const LINK_FIELDS = `
   linkType,
+  page,
   "internalLink": internalLink-> {
     _type,
     "slug": slug.current

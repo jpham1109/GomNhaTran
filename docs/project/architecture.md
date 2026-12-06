@@ -105,7 +105,16 @@ The shared utility lives at `lib/seo/buildMetadata.ts`.
 
 ## Links
 
-- Always use `SmartLink` for CMS-sourced links.
+- Always use `SmartLink` for CMS-sourced links. Site navigation uses `NavLink`, a small
+  client wrapper around `SmartLink` that reads `usePathname()`: an exact match gets
+  `aria-current="page"`; a descendant route (e.g. `/collections/x`) gets only the visual
+  active state (`data-active="section"`).
+- The `link` object has three types: **Internal page** (document reference), **Site page**
+  (a fixed route key from `SITE_PAGES` in `lib/links/sitePages.ts`) and **External URL**.
+  Site pages resolve without any document existing, so `/collections` is linkable before
+  the `collectionsPage` singleton is published. `SITE_PAGES` feeds the Studio options,
+  the `SanitySitePage` type and the resolver. Portable Text link marks keep only
+  internal/external.
 - `resolveLink.ts` maps document types to route paths via `ROUTE_MAP`.
 - External URLs are sanitized via `getSafeHref` (allowlist: `http:`, `https:`, `mailto:`, `tel:`).
 
