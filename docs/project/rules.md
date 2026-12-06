@@ -21,6 +21,8 @@
 - `SmartLink` handles three states automatically: internal (`<Link>`), external (`<a rel="noopener noreferrer">`), broken (`<span>`).
 - External URLs are sanitized via `getSafeHref`. The allowlist is `http:`, `https:`, `mailto:`, `tel:`. Everything else returns `'#'`.
 - When adding a new linkable document type, update `ROUTE_MAP` in `resolveLink.ts` and the `SanityInternalRef._type` union in `types.ts`.
+- When adding a fixed site destination (a route with no document of its own), add it to `SITE_PAGES` in `lib/links/sitePages.ts`. Nothing else needs to change.
+- Hardcoded fallback links are written as `SanityLink` objects so they go through the same resolver as CMS links (see `FALLBACK_NAV` in `Navbar.tsx`).
 
 ---
 

@@ -1,56 +1,92 @@
 import Link from 'next/link'
 import { getSiteSettings, getNavigation } from '@/lib/sanity/queries'
+import type { SanityNavItem } from '@/lib/sanity/types'
 import { Logo } from '@/components/icons/Logo'
-import SmartLink from '@/components/SmartLink'
+import NavLink from '@/components/NavLink'
 import MobileMenu from '@/components/MobileMenu'
 
-// Shown when the navigation document hasn't been published yet.
-const FALLBACK_NAV = [
-  { label: 'Home', href: '/' },
-  { label: 'Collections', href: '/collections' },
-  { label: 'About', href: '/about' },
-  { label: 'Contact', href: '/contact' },
-] as const
+// Shown until a navigation document is published. Written as CMS link objects
+// so fallback and CMS items go through the same resolver (resolveLink).
+const FALLBACK_NAV: SanityNavItem[] = [
+  {
+    _key: 'collections',
+    label: 'Collections',
+    link: { linkType: 'page', page: 'collections', internalLink: null, href: null },
+  },
+  {
+    _key: 'about',
+    label: 'Our Story',
+    link: { linkType: 'internal', internalLink: { _type: 'aboutPage', slug: null }, href: null },
+  },
+  {
+    _key: 'contact',
+    label: 'Stores & Contact',
+    link: { linkType: 'internal', internalLink: { _type: 'contactPage', slug: null }, href: null },
+  },
+]
+
+const SITE_NAME = 'Gốm Nhà Trần'
+// Lockup subtitle. Becomes a siteSettings field in the CMS milestone.
+const DESCRIPTOR = 'Bát Tràng'
+
+// Underline grows from the left on hover and stays for the active route.
+// Drawn with ::after because the global unlayered `a` rule in globals.css
+// overrides text-decoration utilities on links.
+const desktopLink =
+  "relative py-2 text-nav font-medium after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-calm after:content-[''] hover:after:scale-x-100 data-active:after:scale-x-100"
 
 export default async function Navbar() {
   const [settings, nav] = await Promise.all([getSiteSettings(), getNavigation()])
   const mainNav = nav?.mainNav ?? []
-  const hasCmsNav = mainNav.length > 0
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-canvas">
-      {/* Full-width row — logo anchors to viewport left, nav links to viewport right.
-          Intentionally not constrained to max-w-7xl so the logo sits further left
-          than the centered content column on wide screens. */}
-      <nav className="relative flex w-full items-center justify-between px-4 py-4 md:px-8">
+    <NavbarContent
+      siteName={settings?.siteTitle?.trim() || SITE_NAME}
+      items={mainNav.length > 0 ? mainNav : FALLBACK_NAV}
+    />
+  )
+}
 
-        <Link href="/" aria-label={settings?.siteTitle ?? 'Home'}>
-          <Logo className="h-18 w-auto" />
+type NavbarContentProps = {
+  siteName: string
+  items: SanityNavItem[]
+}
+
+// Presentational header, separated from data fetching so it renders the same
+// way for CMS navigation and the fallback.
+export function NavbarContent({ siteName, items }: NavbarContentProps) {
+  return (
+    <header className="surface-paper sticky top-0 z-40 w-full">
+      <div className="container-page flex items-center justify-between gap-4 py-4 sm:gap-6 lg:py-6">
+        <Link href="/" aria-label={`${siteName}, home`} className="flex min-w-0 items-center gap-3 lg:gap-4">
+          <Logo variant="mono" className="aspect-[938/1290] h-12 w-auto shrink-0 lg:h-16" />
+          <span className="flex min-w-0 flex-col leading-none">
+            <span lang="vi" className="font-serif text-[1.375rem] tracking-tight whitespace-nowrap lg:text-[1.75rem]">
+              {siteName}
+            </span>
+            <span
+              lang="vi"
+              className="mt-1.5 text-[0.6875rem] font-medium tracking-[0.16em] uppercase opacity-75 lg:text-xs"
+            >
+              {DESCRIPTOR}
+            </span>
+          </span>
         </Link>
 
-        {/* Desktop nav */}
-        {hasCmsNav ? (
-          <ul className="hidden md:flex items-center gap-6 list-none m-0 p-0">
-            {mainNav.map((item) => (
+        <nav aria-label="Primary" className="hidden md:block">
+          <ul className="m-0 flex list-none items-center gap-8 p-0 lg:gap-10">
+            {items.map((item) => (
               <li key={item._key}>
-                <SmartLink link={item.link}>{item.label}</SmartLink>
+                <NavLink link={item.link} className={desktopLink}>
+                  {item.label}
+                </NavLink>
               </li>
             ))}
           </ul>
-        ) : (
-          <ul className="hidden md:flex items-center gap-6 list-none m-0 p-0">
-            {FALLBACK_NAV.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href}>{item.label}</Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        </nav>
 
-        {/* Mobile toggle — client island, receives serialized nav data */}
-        <MobileMenu items={mainNav} fallback={FALLBACK_NAV} />
-
-      </nav>
+        <MobileMenu items={items} />
+      </div>
     </header>
   )
 }
