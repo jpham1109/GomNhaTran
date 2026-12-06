@@ -233,11 +233,11 @@ Start dev server
 
 Open
 
-`http://localhost:3000`
+`http://localhost:3100`
 
 Studio
 
-`http://localhost:3000/studio`
+`http://localhost:3100/studio`
 
 
 ## Roadmap
