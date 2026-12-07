@@ -11,7 +11,7 @@ The site uses the Next.js App Router under `app/(site)/`.
 | Route                 | File                                  |
 | --------------------- | ------------------------------------- |
 | `/`                   | `app/(site)/page.tsx`                 |
-| `/about`              | `app/(site)/about/page.tsx`           |
+| `/about`              | `app/(site)/about/page.tsx` (current, live). Approved future canonical route: `/our-story`, with a permanent redirect from `/about`; not yet implemented. `aboutPage` document type kept |
 | `/collections`        | `app/(site)/collections/page.tsx`     |
 | `/collections/[slug]` | `app/(site)/collections/[slug]/page.tsx` |
 | `/products/[slug]`    | `app/(site)/products/[slug]/page.tsx` |

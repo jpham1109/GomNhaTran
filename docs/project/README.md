@@ -7,6 +7,7 @@ Canonical, version-controlled project documents. Read them in this order before 
 3. [`design-system.md`](design-system.md) — visual system, tokens, migration status
 4. [`rules.md`](rules.md) — coding conventions and constraints
 5. [`roadmap.md`](roadmap.md) — phased feature status
+6. [`v0-design-handoff.md`](v0-design-handoff.md) — final v0 design reference, confirmed and pending decisions, mobile audit, implementation order
 
 Brand references (logo system) live in [`docs/brand/`](../brand/).
 

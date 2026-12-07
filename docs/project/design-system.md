@@ -5,7 +5,7 @@
 > Implementation: Tailwind CSS v4 tokens in `@theme` + utilities in `app/globals.css`.
 
 > **Revised 2026-10-21 — v0 editorial direction approved.** The business owner approved
-> the v0 homepage design (`v0-import/`, read-only reference, gitignored). It keeps our brand
+> the v0 homepage design (final export: `v0-import/final-design-2026-12-04/`, read-only reference, gitignored; see `v0-design-handoff.md`). It keeps our brand
 > palette but changes how surfaces are used: content sits directly on an ivory paper ground,
 > bamboo green becomes the deep surface for chrome and feature bands, and the type and
 > spacing become larger and fluid. Sections below are marked **Target** (approved design)
@@ -24,7 +24,7 @@
 | Collections index `/collections` | v0 design | ✅ Implemented |
 | Homepage | v0 design | ⬜ Needs migration — still canvas ground, pre-design sections |
 | Contact page | Paper ground, form treatment TBD | ⬜ Needs migration — still EditorialPanel on canvas |
-| Collection detail, Product, About | Paper ground | ⬜ Needs design + migration |
+| Collection detail, Product, Our Story | v0 final export (2026-12-04) | ⬜ Designed; needs migration (Our Story is live at `/about`; approved future route `/our-story`) |
 | Navbar (shared chrome) | v0 header (ivory, wordmark lockup) | ✅ Implemented (PR 4) — ivory `surface-paper` on every page; no shrink-on-scroll by decision |
 | Footer (shared chrome) | v0 deep bamboo footer (columns, stores, contact) | ⬜ Needs approval + migration — still minimal canvas footer |
 | `body` / `Canvas` ground | Paper | ⬜ Still bamboo canvas — flip once the pages above are migrated |
