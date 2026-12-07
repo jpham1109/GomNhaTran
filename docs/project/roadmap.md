@@ -48,16 +48,19 @@ Spec covers: typography (Playfair Display + Be Vietnam Pro), semantic color toke
 - ✅ Footer migrated to canvas tokens
 - ✅ Logo sizing and Navbar refinement (h-18, tight viewBox, border removed, full-width anchoring)
 - ✅ ContactSection migrated to EditorialPanel + semantic tokens
-v0 design direction approved 2026-10-21 (reference: `v0-import/`, gitignored, read-only).
-See the Migration Status table in `docs/project/design-system.md`.
+v0 design direction approved 2026-10-21; v0 design phase completed 2026-12-04 (final reference: `v0-import/final-design-2026-12-04/`, gitignored, read-only).
+See the Migration Status table in `docs/project/design-system.md` and the implementation order, confirmed decisions and pending business-owner decisions in `docs/project/v0-design-handoff.md`.
 
 - ✅ v0 design system tokens added (fluid type, layout rhythm, motion, focus) — additive only
 - ✅ Collections index `/collections` built to v0 design (`collectionsPage` singleton + fallbacks)
 - ⬜ Homepage rebuilt to v0 design (v0 sections: hero, story teaser, featured collection, craft process, brand statement, stores)
-- 🔄 Navbar migrated to v0 header + "Site page" CMS link type _(PR 4, `design/navbar-v0`, awaiting review)_
+- ✅ Navbar migrated to v0 header + "Site page" CMS link type _(PR #10, production variant retained)_
+- ⬜ Our Story rebuilt to v0 design at `/our-story` (approved future canonical route; currently live at `/about`), with a permanent redirect from `/about`; keeps the `aboutPage` document type
+- ⬜ Shared Sanity store documents consumed by Homepage, Contact and Footer _(schema draft only until store details are confirmed)_
+- ⬜ Mobile audit fixes — see `v0-design-handoff.md` (section spacing below `md` is live on `/collections`)
 - ⬜ Footer migrated to v0 deep bamboo footer _(needs explicit approval)_
 - ⬜ Flip `body`/`Canvas` ground to paper once pages are migrated
-- ⬜ Contact, Collection detail, Product, About migrated to paper ground _(About/Collection/Product need designs)_
+- ⬜ Contact, Collection detail, Product migrated to v0 / paper ground _(designed; Product and Collection detail blocked on pending merchandise decisions)_
 - ⬜ Fix unlayered `a { color: inherit }` in `globals.css` — it overrides every `text-*` utility on links (e.g. Contact `hover:text-bamboo-main` never applies). Moving it into `@layer base` will change link colors on existing pages, so do it with the Footer migration or the paper-ground flip (the Navbar works around it with `::after` underlines).
 - ⬜ Add ESLint (no lint config or script exists; `next build` no longer lints in Next 16)
 - ⬜ Collections ordering — currently `_createdAt asc`; add an orderable field if editors need control
