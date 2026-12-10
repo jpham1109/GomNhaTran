@@ -32,6 +32,7 @@ import type {
   SanityAboutPage,
   SanityContactPage,
   SanityContactFormConfig,
+  PageAvailability,
 } from './types'
 
 // ── Reusable GROQ fragments ────────────────────────────────────────────────
@@ -137,6 +138,23 @@ export const getNavigation = cache(async function getNavigation(): Promise<Sanit
   return sanityFetch<SanityNavigation | null>({
     query: NAVIGATION_QUERY,
     tags: ['navigation'],
+  })
+})
+
+// ── Page Availability ──────────────────────────────────────────────────────
+//
+// Whether the singleton pages whose routes call notFound() are published.
+// Used by navigation (lib/links/navigationPolicy.ts) so no link leads to a 404.
+
+export const PAGE_AVAILABILITY_QUERY = `{
+  "contactPage": defined(*[_type == "contactPage"][0]._id),
+  "aboutPage": defined(*[_type == "aboutPage"][0]._id)
+}`
+
+export const getPageAvailability = cache(async function getPageAvailability(): Promise<PageAvailability> {
+  return sanityFetch<PageAvailability>({
+    query: PAGE_AVAILABILITY_QUERY,
+    tags: ['contactPage', 'aboutPage'],
   })
 })
 

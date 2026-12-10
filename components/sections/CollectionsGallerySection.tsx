@@ -19,15 +19,19 @@ type CollectionsGallerySectionProps = {
 //   3+  two columns from md, three from xl; one column per row is dropped
 //       lower, so any count — including odd ones — keeps the same rhythm.
 // The drop uses `translate`, which leaves grid rows untouched; the list's
-// bottom padding reserves room for the overhang.
+// bottom padding reserves room for the overhang, but only where the last row
+// actually contains a dropped card (measured at 768–1440px):
+//   pair  from lg the wide card always ends below the dropped narrow one.
+//   grid  md–xl: an odd count ends on an undropped card;
+//         xl: a count of 3n+1 ends on an undropped card.
 const layouts = {
   pair: {
-    list: 'md:grid-cols-2 md:gap-x-8 md:pb-24 lg:grid-cols-12 lg:pb-40',
+    list: 'md:grid-cols-2 md:gap-x-8 md:pb-24 lg:grid-cols-12 lg:pb-0',
     item: 'md:even:translate-y-24 lg:odd:col-span-7 lg:even:col-span-4 lg:even:col-start-9 lg:even:translate-y-40',
     sizes: '(min-width: 1024px) 55vw, (min-width: 768px) 45vw, 100vw',
   },
   grid: {
-    list: 'md:grid-cols-2 md:gap-x-8 md:gap-y-24 md:pb-24 xl:grid-cols-3 xl:gap-x-10 xl:pb-32',
+    list: 'md:grid-cols-2 md:gap-x-8 md:gap-y-24 md:pb-24 md:max-xl:has-[>li:last-child:nth-child(odd)]:pb-0 xl:grid-cols-3 xl:gap-x-10 xl:pb-32 xl:has-[>li:last-child:nth-child(3n+1)]:pb-0',
     item: 'md:max-xl:even:translate-y-24 xl:[&:nth-child(3n+2)]:translate-y-32',
     sizes: '(min-width: 1280px) 30vw, (min-width: 768px) 45vw, 100vw',
   },

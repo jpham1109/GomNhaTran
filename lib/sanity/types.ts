@@ -193,6 +193,12 @@ export type SanityNavigation = {
   mainNav: SanityNavItem[]
 }
 
+/** Published state of singleton pages whose routes call notFound() without one. */
+export type PageAvailability = {
+  contactPage: boolean
+  aboutPage: boolean
+}
+
 export type SanityHomePage = {
   hero: SanityHeroSection
   featuredCollections: SanityFeaturedCollectionsSection | null

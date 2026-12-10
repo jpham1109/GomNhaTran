@@ -1,12 +1,16 @@
 import Link from 'next/link'
-import { getSiteSettings, getNavigation } from '@/lib/sanity/queries'
+import { getSiteSettings, getNavigation, getPageAvailability } from '@/lib/sanity/queries'
 import type { SanityNavItem } from '@/lib/sanity/types'
+import { isNavigable } from '@/lib/links/navigationPolicy'
+import { SITE_NAME, DESCRIPTOR } from '@/lib/brand'
 import { Logo } from '@/components/icons/Logo'
 import NavLink from '@/components/NavLink'
 import MobileMenu from '@/components/MobileMenu'
 
 // Shown until a navigation document is published. Written as CMS link objects
-// so fallback and CMS items go through the same resolver (resolveLink).
+// so fallback and CMS items go through the same resolver (resolveLink) and the
+// same navigation policy (isNavigable), which currently hides Collections and
+// Our Story; they reappear here when their policy changes.
 const FALLBACK_NAV: SanityNavItem[] = [
   {
     _key: 'collections',
@@ -25,10 +29,6 @@ const FALLBACK_NAV: SanityNavItem[] = [
   },
 ]
 
-const SITE_NAME = 'Gốm Nhà Trần'
-// Lockup subtitle. Becomes a siteSettings field in the CMS milestone.
-const DESCRIPTOR = 'Bát Tràng'
-
 // Underline grows from the left on hover and stays for the active route.
 // Drawn with ::after because the global unlayered `a` rule in globals.css
 // overrides text-decoration utilities on links.
@@ -36,15 +36,17 @@ const desktopLink =
   "relative py-2 text-nav font-medium after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-calm after:content-[''] hover:after:scale-x-100 data-active:after:scale-x-100"
 
 export default async function Navbar() {
-  const [settings, nav] = await Promise.all([getSiteSettings(), getNavigation()])
+  const [settings, nav, availability] = await Promise.all([
+    getSiteSettings(),
+    getNavigation(),
+    getPageAvailability(),
+  ])
   const mainNav = nav?.mainNav ?? []
-
-  return (
-    <NavbarContent
-      siteName={settings?.siteTitle?.trim() || SITE_NAME}
-      items={mainNav.length > 0 ? mainNav : FALLBACK_NAV}
-    />
+  const items = (mainNav.length > 0 ? mainNav : FALLBACK_NAV).filter((item) =>
+    isNavigable(item.link, availability),
   )
+
+  return <NavbarContent siteName={settings?.siteTitle?.trim() || SITE_NAME} items={items} />
 }
 
 type NavbarContentProps = {
@@ -73,19 +75,21 @@ export function NavbarContent({ siteName, items }: NavbarContentProps) {
           </span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden md:block">
-          <ul className="m-0 flex list-none items-center gap-8 p-0 lg:gap-10">
-            {items.map((item) => (
-              <li key={item._key}>
-                <NavLink link={item.link} className={desktopLink}>
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {items.length > 0 && (
+          <nav aria-label="Primary" className="hidden md:block">
+            <ul className="m-0 flex list-none items-center gap-8 p-0 lg:gap-10">
+              {items.map((item) => (
+                <li key={item._key}>
+                  <NavLink link={item.link} className={desktopLink}>
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
 
-        <MobileMenu items={items} />
+        {items.length > 0 && <MobileMenu items={items} />}
       </div>
     </header>
   )
