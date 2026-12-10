@@ -20,7 +20,8 @@
 - Always use `SmartLink` for any CMS-sourced link. Never render a raw `<a>` tag for CMS content.
 - `SmartLink` handles three states automatically: internal (`<Link>`), external (`<a rel="noopener noreferrer">`), broken (`<span>`).
 - External URLs are sanitized via `getSafeHref`. The allowlist is `http:`, `https:`, `mailto:`, `tel:`. Everything else returns `'#'`.
-- When adding a new linkable document type, update `ROUTE_MAP` in `resolveLink.ts` and the `SanityInternalRef._type` union in `types.ts`.
+- When adding a new linkable document type, update `ROUTE_MAP` in `resolveLink.ts`, the `SanityInternalRef._type` union in `types.ts`, and its entry in `lib/links/navigationPolicy.ts` (TypeScript enforces the last).
+- Navigation (CMS and fallback) only shows destinations allowed by `lib/links/navigationPolicy.ts`: `always`, `whenPublished` (routes that 404 without their document) or `hidden` (product decision). Never link to a page that is unavailable or not ready to show.
 - When adding a fixed site destination (a route with no document of its own), add it to `SITE_PAGES` in `lib/links/sitePages.ts`. Nothing else needs to change.
 - Hardcoded fallback links are written as `SanityLink` objects so they go through the same resolver as CMS links (see `FALLBACK_NAV` in `Navbar.tsx`).
 

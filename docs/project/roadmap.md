@@ -6,6 +6,33 @@
 
 ---
 
+## Current milestone — Digital business card (decided 2026-12-10)
+
+The first launch is GNT's official digital business card: discover the brand, understand
+the craft, find the stores and opening hours, and contact the business. The merchandise
+showroom stays in the vision but does not block this milestone. Decisions and refinements:
+`docs/project/v0-design-handoff.md` → "Digital business card strategy".
+
+| # | PR | Status |
+| - | -- | ------ |
+| 1 | Link safety (homepage fallback, navigation policy) + responsive refinements | 🔄 |
+| 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging | ⬜ |
+| 3 | Shared Store documents + business contact details | ⬜ |
+| 4 | Homepage content model | ⬜ |
+| — | **Owner onboarding stage 1** — edit Homepage and Store drafts | ⬜ |
+| 5 | Homepage on real CMS data | ⬜ |
+| 6 | Secure draft preview | ⬜ |
+| — | **Owner onboarding stage 2** — preview drafts on staging | ⬜ |
+| 7 | Shared Footer (needs visual approval) | ⬜ |
+| 8 | Stores & Contact + contact form delivery | ⬜ |
+| 9 | Launch-readiness review | ⬜ |
+
+Immediate goal: PRs 1–4, so the business owner can start entering real Homepage and Store content.
+Deferred: merchandise taxonomy, variations/SKUs, inventory, collection relationship
+migrations, merchandise-dependent Homepage sections, full Collection and Product pages.
+
+---
+
 ## Phase 1 — Core Content Routes
 
 Goal: all core pages implemented and fully driven by Sanity content —
