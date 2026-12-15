@@ -1,26 +1,46 @@
-import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { getHomePage, getSiteSettings } from '@/lib/sanity/queries'
+import { getHomePage, getPageAvailability, getSiteSettings } from '@/lib/sanity/queries'
 import { buildMetadata } from '@/lib/seo/buildMetadata'
+import { SITE_NAME, DESCRIPTOR } from '@/lib/brand'
 import HeroSection from '@/components/sections/HeroSection'
 import FeaturedCollectionsSection from '@/components/sections/FeaturedCollectionsSection'
 import FeaturedProductsSection from '@/components/sections/FeaturedProductsSection'
 import TeaserSection from '@/components/sections/TeaserSection'
+import HomeFallbackSection from '@/components/sections/HomeFallbackSection'
+
+// Fallback copy while no homePage document is published.
+const FALLBACK_INTRO = 'Handcrafted ceramics from our family studio in Bát Tràng.'
 
 export async function generateMetadata(): Promise<Metadata> {
 	const [page, settings] = await Promise.all([getHomePage(), getSiteSettings()])
 	return buildMetadata({
 		seo: page?.seo,
 		defaultSeo: settings?.defaultSeo,
-		siteTitle: settings?.siteTitle,
+		siteTitle: settings?.siteTitle?.trim() || SITE_NAME,
+		fallbackDescription: page ? undefined : FALLBACK_INTRO,
 		fallbackOgImageUrl: page?.hero?.image?.url,
 	})
 }
 
 export default async function HomePage() {
-	// Both calls are deduped within this request via React cache() in queries.ts.
+	// Calls are deduped within this request via React cache() in queries.ts.
 	const page = await getHomePage()
-	if (!page) notFound()
+
+	// The homepage must render before its document is published, so `/` (and
+	// the logo link) never leads to a 404.
+	if (!page) {
+		const [settings, availability] = await Promise.all([getSiteSettings(), getPageAvailability()])
+		return (
+			<main className="surface-paper">
+				<HomeFallbackSection
+					siteName={settings?.siteTitle?.trim() || SITE_NAME}
+					descriptor={DESCRIPTOR}
+					intro={FALLBACK_INTRO}
+					contactHref={availability.contactPage ? '/contact' : undefined}
+				/>
+			</main>
+		)
+	}
 
 	return (
 		<main>

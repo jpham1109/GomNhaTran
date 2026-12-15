@@ -98,11 +98,13 @@
 /* ── Layout rhythm ──────────────────────────────────────────────────────────
    Page width, side gutter and section spacing step up at md and lg.
    Consumed via the container-page / px-gutter / section-y / section-b
-   utilities below. Only applied where a component opts in.                 */
+   utilities below. Only applied where a component opts in.
+   Section space is 4rem (64px) below md so stacked sections don't open
+   ~192px gaps on phones (mobile design audit, P1); md and lg are unchanged. */
 :root {
   --container-page: 90rem;
   --gutter: 1.25rem;
-  --section-space: 6rem;
+  --section-space: 4rem;
   /* Rendered height of the sticky site header (components/Navbar.tsx):
      h-12 seal + py-4 = 80px; from lg, h-16 + py-6 = 112px. No bottom
      border. Measured in the browser — keep in sync when the Navbar changes. */

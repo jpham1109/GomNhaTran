@@ -9,6 +9,48 @@
 
 ---
 
+## Digital business card strategy (2026-12-10)
+
+Supersedes the ordering in "Recommended implementation sequence" below; the nine-PR plan and
+its status are tracked in `roadmap.md`.
+
+**Product decisions**
+- **Our Story** is not part of the first launch. The Homepage story teaser ships without a
+  CTA until `/our-story` exists; the future canonical route and `/about` redirect strategy
+  stand.
+- **Collections and products** stay out of navigation until there is meaningful merchandise
+  content. Existing work is preserved; direct-route access and indexing are decided
+  separately from navigation visibility.
+- **Hosting:** protected Vercel staging with the embedded Studio. Verify plan costs,
+  deployment protection, collaborator access and Sanity seat requirements first.
+- **Language:** Vietnamese-first is provisional, pending owner confirmation. Single-language
+  fields are acceptable initially, without committing to document-level localization for
+  every future type. Localization stays a separate planning task. Understandable Vietnamese
+  Studio labels and descriptions come before owner onboarding.
+
+**Implementation refinements**
+- PR 1: the Homepage renders without a published document; fallback and CMS navigation both
+  respect page availability (`lib/links/navigationPolicy.ts`).
+- PR 2: inspect published documents **and drafts** before assigning singleton IDs or
+  reshaping schemas (a Homepage draft may exist); back up first; additive migrations; no
+  permanent deletion without explicit approval; Studio singleton controls are not
+  data-level uniqueness; explain staging protection, dataset visibility, draft access and
+  editor permissions before onboarding; never expose privileged tokens.
+- PR 3: one shared store order; multiple intervals per day, closed days, appointment-only,
+  private, holiday notices and unconfirmed hours; website visibility separate from owner
+  confirmation and visiting status; preserve existing Contact data; the private form
+  recipient lives server-side (environment variable), not in a hidden Sanity field; Homepage
+  store links must work with the current Contact page (compatible anchors early, or plain
+  `/contact`).
+- PR 4: preserve drafts; every section except the hero optional; hide merchandise fields
+  without destroying values; keep hotspot, alt text and guidance; Studio organized for a
+  nontechnical owner.
+- Later PRs: preview never exposes drafts or tokens to unauthorized visitors; deprecated
+  fields are removed only after verified migration and no remaining queries; without Resend
+  the site still offers working direct contact channels; every PR leaves the app functional.
+
+---
+
 ## Design reference location
 
 | Material | Location | Status |
