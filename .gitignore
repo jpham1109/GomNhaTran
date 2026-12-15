@@ -10,3 +10,5 @@ tsconfig.tsbuildinfo
 ai/
 # v0 design export — read-only reference, not part of the app
 v0-import/
+# Browser-tool screenshots for review — local only (docs/project/rules.md)
+review-screenshots/

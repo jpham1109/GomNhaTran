@@ -22,7 +22,9 @@
 - External URLs are sanitized via `getSafeHref`. The allowlist is `http:`, `https:`, `mailto:`, `tel:`. Everything else returns `'#'`.
 - When adding a new linkable document type, update `ROUTE_MAP` in `resolveLink.ts`, the `SanityInternalRef._type` union in `types.ts`, and its entry in `lib/links/navigationPolicy.ts` (TypeScript enforces the last).
 - Navigation (CMS and fallback) only shows destinations allowed by `lib/links/navigationPolicy.ts`: `always`, `whenPublished` (routes that 404 without their document) or `hidden` (product decision). Never link to a page that is unavailable or not ready to show.
-- When adding a fixed site destination (a route with no document of its own), add it to `SITE_PAGES` in `lib/links/sitePages.ts`. Nothing else needs to change.
+- External URLs on GNT's own hosts (`FIRST_PARTY_HOSTS` in `navigationPolicy.ts`, apex and subdomains) are never shown in navigation, so hidden routes can't be reached around the policy. Site pages use the Internal page or Site page link types. Add a host there when the site gains a domain.
+- When adding a fixed site destination (a route with no document of its own), add it to `SITE_PAGES` in `lib/links/sitePages.ts` **and** give it an entry in `SITE_PAGE_POLICY` in `lib/links/navigationPolicy.ts` (TypeScript enforces this).
+- Run `npm run test:navigation` after changing navigation policy, link resolution or link types.
 - Hardcoded fallback links are written as `SanityLink` objects so they go through the same resolver as CMS links (see `FALLBACK_NAV` in `Navbar.tsx`).
 
 ---
@@ -165,6 +167,19 @@ Branch names follow a prefix convention based on the nature of the work:
 | `docs/`   | Documentation only                            |
 
 Examples: `feat/contact-page`, `fix/metadata-fallbacks`, `design/site-foundation`, `docs/readme-update-phase-1`
+
+---
+
+## Review Screenshots
+
+- Copy browser-tool screenshots into `review-screenshots/<branch-name>/`, with `/` in the
+  branch name replaced by `-` (e.g. `review-screenshots/fix-link-safety-responsive/`).
+  Browser-tool temp folders are cleared, so never hand over temp paths alone.
+- Name files by page, viewport and state: `<page>-<width>-<before|after>[-<detail>].<ext>`,
+  e.g. `home-1440-after.jpg`, `collections-390-before-spacing.jpg`.
+- When handing over, give the absolute folder path and a ready-to-run macOS command:
+  `open "/absolute/path/review-screenshots/<branch-name>"`.
+- `review-screenshots/` is gitignored; screenshots are never committed.
 
 ---
 

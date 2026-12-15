@@ -2,7 +2,8 @@
   "scripts": {
     "dev": "next dev -p 3100",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test:navigation": "node --import tsx --test lib/links/navigationPolicy.test.ts"
   },
   "dependencies": {
     "@portabletext/react": "^6.0.2",

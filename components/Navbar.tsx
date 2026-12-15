@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { getSiteSettings, getNavigation, getPageAvailability } from '@/lib/sanity/queries'
 import type { SanityNavItem } from '@/lib/sanity/types'
-import { isNavigable } from '@/lib/links/navigationPolicy'
+import { navigableItems } from '@/lib/links/navigationPolicy'
 import { SITE_NAME, DESCRIPTOR } from '@/lib/brand'
 import { Logo } from '@/components/icons/Logo'
 import NavLink from '@/components/NavLink'
@@ -9,7 +9,7 @@ import MobileMenu from '@/components/MobileMenu'
 
 // Shown until a navigation document is published. Written as CMS link objects
 // so fallback and CMS items go through the same resolver (resolveLink) and the
-// same navigation policy (isNavigable), which currently hides Collections and
+// same navigation policy (navigableItems), which currently hides Collections and
 // Our Story; they reappear here when their policy changes.
 const FALLBACK_NAV: SanityNavItem[] = [
   {
@@ -41,10 +41,8 @@ export default async function Navbar() {
     getNavigation(),
     getPageAvailability(),
   ])
-  const mainNav = nav?.mainNav ?? []
-  const items = (mainNav.length > 0 ? mainNav : FALLBACK_NAV).filter((item) =>
-    isNavigable(item.link, availability),
-  )
+  const mainNav = Array.isArray(nav?.mainNav) ? nav.mainNav : []
+  const items = navigableItems(mainNav.length > 0 ? mainNav : FALLBACK_NAV, availability)
 
   return <NavbarContent siteName={settings?.siteTitle?.trim() || SITE_NAME} items={items} />
 }
