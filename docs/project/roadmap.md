@@ -15,8 +15,8 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 
 | # | PR | Status |
 | - | -- | ------ |
-| 1 | Link safety (homepage fallback, navigation policy) + responsive refinements | 🔄 |
-| 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging | ⬜ |
+| 1 | Link safety (homepage fallback, navigation policy) + responsive refinements | ✅ |
+| 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging | 🔄 |
 | 3 | Shared Store documents + business contact details | ⬜ |
 | 4 | Homepage content model | ⬜ |
 | — | **Owner onboarding stage 1** — edit Homepage and Store drafts | ⬜ |

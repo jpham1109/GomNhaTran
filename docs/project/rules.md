@@ -86,6 +86,11 @@ Routes must not contain complex data-shaping logic or duplicate presentation log
 - Sanity stores structured content only. No HTML, no styling, no layout logic in CMS fields.
 - Prefer semantic field names, reusable object types, and structured fields over rich text where possible.
 - Pages have defined section slots. Editors do not assemble pages freely.
+- Singleton page types live at a canonical document ID equal to their type name (`lib/sanity/singletons.ts`). Queries select singletons by that ID (`*[_id == "contactPage" && _type == "contactPage"][0]`), never by type alone, so a legacy or duplicate document can't stand in for an unpublished page. New singletons go in the registry, the Studio structure (`sanity/structure.ts`) and get a canonical-ID query.
+- Studio controls (no create/duplicate/delete for singletons) guide editors; they are not data-level uniqueness.
+- Studio structure labels are Vietnamese; unreleased content sits under "Đang phát triển".
+- Dataset scripts run with the CLI login (`--with-user-token`), the raw perspective and no CDN, print IDs/revisions/field names only, and default to a dry run. Back up before any write (`docs/project/hosting.md`).
+- Run `npm test` after changing queries, singletons or migration tooling.
 
 ---
 
