@@ -6,14 +6,21 @@
  * Dry run (default; reads only):
  *   npx sanity exec scripts/sanity/migrate-singleton-ids.ts --with-user-token
  *
- * Apply (after the dry run has been reviewed and approved):
- *   npx sanity exec scripts/sanity/migrate-singleton-ids.ts --with-user-token -- --apply --plan <fingerprint>
+ * Apply (after the dry run has been reviewed and approved, during an editorial
+ * freeze; see docs/project/hosting.md):
+ *   npx sanity exec scripts/sanity/migrate-singleton-ids.ts --with-user-token -- --apply --freeze-confirmed --plan <fingerprint>
  *
- * `--plan` must be the fingerprint printed by the reviewed dry run. The plan is
- * recomputed immediately before writing; if any relevant document changed
- * since the dry run the fingerprint differs and nothing is written. All copies
- * are written in one transaction with `create`, which fails if the target ID
- * already exists, so a concurrent write can't be overwritten.
+ * `--plan` must be the fingerprint printed by the reviewed dry run. It is bound
+ * to the project, dataset, planned operations and document revisions, so it
+ * can't authorise a different dataset or a changed plan. The plan is
+ * recomputed immediately before writing and nothing is written if it differs.
+ *
+ * Concurrency: all copies go in one transaction using `create`, which fails if
+ * a target ID already exists (destination collision protection). Legacy
+ * sources are not locked: an edit between the final recheck and the commit is
+ * caught afterwards by the source-revision check in verification, which is why
+ * an editorial freeze is required. A failed verification never triggers
+ * automatic deletion or rollback; follow the runbook's recovery steps.
  *
  * Output lists IDs, revisions, field names and content hashes only, never
  * field values or credentials. Uses the CLI login session (--with-user-token),
@@ -21,12 +28,20 @@
  */
 
 import { getCliClient } from 'sanity/cli'
-import { applyBlocker, contentHash, planSingletonMigration, type MigrationPlan, type RawDoc } from './singletonMigration'
+import {
+  applyBlocker,
+  planSingletonMigration,
+  verifyMigration,
+  type MigrationEnv,
+  type MigrationPlan,
+  type RawDoc,
+} from './singletonMigration'
 
 const client = getCliClient({ apiVersion: '2025-02-19' }).withConfig({ perspective: 'raw', useCdn: false })
 
 const args = process.argv.slice(2)
 const apply = args.includes('--apply')
+const freezeConfirmed = args.includes('--freeze-confirmed')
 const planArg = args.includes('--plan') ? args[args.indexOf('--plan') + 1] : undefined
 
 const short = (hash: string) => hash.slice(0, 12)
@@ -61,9 +76,13 @@ function report(plan: MigrationPlan) {
     }
   }
 
-  console.log('\n== References to legacy IDs (reassign before deleting a legacy document) ==')
+  console.log('\n== References to legacy IDs from other documents (reassign before legacy deletion) ==')
   if (!plan.incomingReferences.length) console.log('  none')
   for (const r of plan.incomingReferences) console.log(`  ${r.fromId} ${r.path} → ${r.ref}`)
+
+  console.log('\n== References to legacy IDs inside planned copies (reassign before legacy deletion) ==')
+  if (!plan.copyReferencesToLegacy.length) console.log('  none')
+  for (const r of plan.copyReferencesToLegacy) console.log(`  ${r.fromId} ${r.path} → ${r.ref}`)
 
   console.log('\n== Unresolved references in draft copies (allowed in drafts) ==')
   if (!plan.draftDanglingReferences.length) console.log('  none')
@@ -80,15 +99,17 @@ function report(plan: MigrationPlan) {
   }
 
   console.log(`\nWrites planned: ${plan.actions.length} create(s); legacy documents untouched.`)
-  console.log(`Plan fingerprint: ${plan.fingerprint}`)
+  console.log(`Plan fingerprint: ${plan.fingerprint} (bound to ${plan.env.projectId}/${plan.env.dataset})`)
 }
 
 async function main() {
   const { projectId, dataset } = client.config()
+  if (!projectId || !dataset) throw new Error('Sanity project ID and dataset must be configured (sanity.cli.ts).')
+  const env: MigrationEnv = { projectId, dataset }
   console.log(`Project ${projectId} · dataset ${dataset} · perspective raw · CDN off`)
   console.log(`Mode: ${apply ? 'APPLY' : 'dry run (no writes)'}\n`)
 
-  const plan = planSingletonMigration(await snapshot())
+  const plan = planSingletonMigration(await snapshot(), env)
   report(plan)
 
   if (plan.blocking.length) {
@@ -100,13 +121,15 @@ async function main() {
     return
   }
   if (!apply) {
-    console.log('\nDry run only. After review and approval, apply with:')
-    console.log(`  npx sanity exec scripts/sanity/migrate-singleton-ids.ts --with-user-token -- --apply --plan ${plan.fingerprint}`)
+    console.log('\nDry run only. After review and approval, back up, start the editorial freeze, then apply with:')
+    console.log(
+      `  npx sanity exec scripts/sanity/migrate-singleton-ids.ts --with-user-token -- --apply --freeze-confirmed --plan ${plan.fingerprint}`,
+    )
     return
   }
   // Recheck immediately before writing (revisions, target availability, references).
-  const recheck = planSingletonMigration(await snapshot())
-  const blocker = applyBlocker(planArg, plan, recheck)
+  const recheck = planSingletonMigration(await snapshot(), env)
+  const blocker = applyBlocker(planArg, plan, recheck, { freezeConfirmed })
   if (blocker) {
     console.error(`\nStopped: ${blocker}. Nothing was written.`)
     process.exit(1)
@@ -117,25 +140,19 @@ async function main() {
   const result = await tx.commit({ visibility: 'sync', autoGenerateArrayKeys: false })
   console.log(`\nCommitted transaction ${result.transactionId}: ${recheck.actions.length} document(s) created.`)
 
-  // Verify each copy against its source.
   console.log('\n== Verification ==')
-  let ok = true
-  for (const action of recheck.actions) {
-    const [copy, source] = await Promise.all([
-      client.getDocument<RawDoc>(action.targetId),
-      client.getDocument<RawDoc>(action.sourceId),
-    ])
-    const matches = !!copy && !!source && contentHash(copy) === action.contentHash && contentHash(source) === action.contentHash
-    ok &&= matches
-    console.log(`  ${action.targetId}: ${matches ? 'identical to source' : 'MISMATCH'}${source?._rev === action.sourceRev ? '' : ' (source revision changed)'}`)
-  }
-  const after = planSingletonMigration(await snapshot())
-  console.log(`  Rerun plan: ${after.actions.length} create(s), ${after.blocking.length} blocking issue(s)`)
-  ok &&= after.actions.length === 0 && after.blocking.length === 0
-  if (!ok) {
-    console.error('\nVerification failed; investigate before deploying canonical-ID queries.')
+  const failures = verifyMigration(recheck, await snapshot())
+  if (failures.length) {
+    for (const f of failures) console.error(`  - ${f}`)
+    console.error(
+      `\nVerification failed after transaction ${result.transactionId} was committed.\n` +
+        'Nothing is deleted or rolled back automatically. Keep the editorial freeze, do not deploy\n' +
+        'canonical-ID queries, and follow "Recovery after a failed verification" in docs/project/hosting.md.',
+    )
     process.exit(1)
   }
+  for (const a of recheck.actions) console.log(`  ${a.targetId}: matches ${a.sourceId} rev ${a.sourceRev} (source unchanged)`)
+  console.log('  Rerun plan: 0 creates, 0 blocking issues')
   console.log('\nVerified. Legacy documents are unchanged and remain until their deletion is separately approved.')
 }
 

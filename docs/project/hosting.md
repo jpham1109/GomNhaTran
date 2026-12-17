@@ -75,8 +75,16 @@ deleted from the archive's ID set unless they are in the archive.
 5. **Import:** `npx sanity dataset import backups/OLD.tar.gz production --replace`.
    Optionally rehearse first by importing into a separate dataset (creating a dataset
    needs approval; the free plan limits dataset count).
-6. **Verify:** `npm run -s sanity:inspect` shows the expected IDs and revisions; check the
-   site and Studio.
+6. **Verify by content and references, not only IDs.** Revisions change on import, so
+   matching IDs alone proves little:
+   - `npm run -s sanity:inspect` shows the expected document set (published, drafts) and
+     every reference resolves (no `MISSING` entries in "All references").
+   - For documents that should be back to their backed-up state, compare content with
+     the archive: export again and compare each document's content without system
+     fields (`_rev`, `_createdAt`, `_updatedAt`), e.g. with the `contentHash` helper in
+     `scripts/sanity/singletonMigration.ts`.
+   - Asset references resolve and images render in the Studio.
+   - The site and Studio show the expected pages (allow for cache propagation, below).
 
 ---
 
@@ -91,22 +99,22 @@ dataset change (copying documents) are deployed separately and **in this order**
    against an unmigrated dataset make `/contact` 404 and hide it from navigation.
 2. **Dry run** and review its output:
    `npm run -s sanity:migrate-singletons` → prints the plan and its fingerprint.
-3. **Approval** of the reviewed plan (fingerprint) for `--apply`.
-4. **Copy and verify:** back up, then
-   `npm run -s sanity:migrate-singletons -- --apply --plan <fingerprint>`.
-   The script recomputes the plan immediately before writing and stops if any relevant
-   revision, target ID or reference changed. It writes all copies in one transaction
-   (`create`, which fails if a target exists), verifies each copy's content against its
-   source, and reruns the plan (expect 0 creates, 0 blocking issues). Then confirm in
-   Studio that each singleton opens the copied content.
+3. **Approval** of the reviewed plan, identified by its fingerprint, for `--apply`.
+4. **Freeze, back up, copy and verify.** Start the editorial freeze (below), take and
+   verify a fresh backup, then run
+   `npm run -s sanity:migrate-singletons -- --apply --freeze-confirmed --plan <fingerprint>`.
+   The script recomputes the plan and refuses to write unless the fingerprint matches,
+   writes all copies in one transaction, then verifies (below). Confirm in the Studio that
+   each singleton opens the copied content.
 5. **Deploy** the application with canonical-ID queries, only after step 4 is verified.
-6. **Legacy deletion:** request separate approval listing each legacy ID; confirm no
-   references point at it (`sanity:inspect`), back up, then delete.
+6. **Legacy deletion:** reconcile references (below), then request separate approval
+   listing each legacy ID; back up, then delete.
 7. **Lifecycle verification:** publish, unpublish and republish Stores & Contact on
-   staging; navigation and `/contact` follow the canonical document within the 60 s
-   revalidation window, and no legacy document is ever shown.
+   staging; navigation and `/contact` follow the canonical document (allow for cache
+   propagation, below), and no legacy document is ever shown.
 
-Owner onboarding starts only after steps 5–7 are verified.
+The freeze lasts from step 4 until step 5 is verified. Owner onboarding starts only after
+steps 5–7 are verified.
 
 The migration never creates `siteSettings` or `collectionsPage` (no source documents):
 open them in the Studio and the first edit creates the canonical draft.
@@ -114,6 +122,92 @@ open them in the Studio and the first edit creates the canonical draft.
 There is no legacy fallback in the queries by design: a fallback to "the first document
 of the type" would resurrect a legacy published document after the canonical one is
 unpublished.
+
+### Editorial freeze
+
+Nobody edits, publishes or unpublishes in the Studio, and no other script or import runs
+against the dataset, from the final dry run until the cutover deploy is verified. The
+project currently has one member, so the freeze means the operator alone works in the
+dataset; with more editors, tell them before starting and after finishing. `--apply`
+refuses to run without `--freeze-confirmed`.
+
+### What the fingerprint authorises
+
+The fingerprint is a hash of the target project and dataset, the planned operations
+(source IDs and revisions, destination IDs, content hashes of the copies), every relevant
+document's ID, revision and type, and the reference findings. Approving a fingerprint
+approves exactly that plan against exactly that dataset: running against another
+project or dataset, or after any relevant edit, produces a different fingerprint and
+`--apply` writes nothing. A changed plan needs a new dry run and a new approval.
+
+### Concurrency guarantees
+
+- **Destination collisions are prevented.** Copies use `create`, which fails (and fails
+  the whole transaction) if a document already exists at a canonical ID, so nothing
+  written concurrently at a canonical ID can be overwritten.
+- **Source changes are detected, not prevented.** Legacy documents are not locked (and
+  are never modified to implement a lock). The plan is rechecked immediately before the
+  commit; an edit in the short window between that recheck and the commit is caught by
+  verification, which requires every source to still have its reviewed revision. The
+  editorial freeze is what keeps that window empty.
+
+### Verification
+
+After the commit the script takes a fresh snapshot and checks that each copy exists with
+the planned type and content, each source still has its reviewed revision and content,
+and a rerun of the planner finds 0 creates and 0 blocking issues.
+
+### Recovery after a failed verification
+
+The transaction is atomic: either every copy was written or none was. If it committed but
+verification failed:
+
+1. **Keep the freeze. Do not deploy** the canonical-ID queries. The live site is
+   unaffected (it still reads the legacy documents until the deploy).
+2. **Nothing is deleted or rolled back automatically.** Record the failures printed by
+   the script and the transaction ID.
+3. Diagnose with `npm run -s sanity:inspect` and the dry run:
+   - *Source revision changed:* a source was edited during the migration. Compare the
+     source with its copy (the Studio's History shows the edit). Decide which content is
+     correct; bring the canonical copy up to date in the Studio, or, with approval,
+     delete the canonical copy and rerun the migration from a new dry run.
+   - *Copy missing or different:* inspect the transaction in the Studio History; do not
+     re-run `--apply` until the dry run is clean.
+   - *Rerun still blocked:* resolve the reported conflict first.
+4. Any deletion of a canonical copy needs explicit approval and a backup first. The
+   pre-migration backup restores the legacy state if needed (see "Restoring from a
+   backup"; canonical copies are documents created after that backup).
+
+### Reference reconciliation before legacy deletion
+
+The migration copies references unchanged and never rewrites them. Before deleting any
+legacy document:
+
+1. Run `npm run -s sanity:inspect` and the dry run; list every reference to a legacy ID:
+   from other documents ("References to legacy IDs from other documents") and from the
+   canonical copies ("… inside planned copies", e.g. a navigation draft linking to the
+   legacy contact page).
+2. Reassign each to the canonical ID in the Studio (re-select the page in the link
+   field), and publish where the referencing document is published.
+3. Rerun the inspection until no reference points at a legacy ID. Strong references
+   block deletion; weak ones would silently dangle, so both are reconciled.
+4. Then request deletion approval, back up, and delete.
+
+On 2026-12-16 there were no references to any legacy singleton ID.
+
+### Cache propagation (60 s revalidation)
+
+`CMS_REVALIDATE_SECONDS = 60` is the time after which a cached page becomes stale, not a
+guarantee that changes appear within 60 seconds:
+
+- Pages are regenerated in the background on the first request *after* they become
+  stale; that request still receives the old page, a later one gets the new page.
+- Each route (and its navigation) is cached separately, so pages update independently.
+- In production the Sanity client reads through the Sanity API CDN, which adds its own
+  short propagation delay after publishing.
+
+When verifying a publish or unpublish, allow a few minutes and reload each page more than
+once before concluding it failed. On-demand revalidation (webhook) can tighten this later.
 
 ---
 

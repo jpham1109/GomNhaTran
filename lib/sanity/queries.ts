@@ -18,6 +18,7 @@
 
 import { cache } from 'react'
 import { sanityFetch } from './client'
+import { SINGLETON_IDS } from './singletons'
 
 // All fetch functions are wrapped with React cache() for per-request deduplication.
 // This is safe for published content. If you add draft/preview fetches, do NOT
@@ -99,7 +100,7 @@ const CTA_FIELDS = `
 // ── Site Settings ──────────────────────────────────────────────────────────
 
 export const SITE_SETTINGS_QUERY = `
-  *[_id == "siteSettings" && _type == "siteSettings"][0] {
+  *[_id == "${SINGLETON_IDS.siteSettings}" && _type == "siteSettings"][0] {
     siteTitle,
     "logo": logo {
       ${IMAGE_FIELDS}
@@ -125,7 +126,7 @@ export const getSiteSettings = cache(async function getSiteSettings(): Promise<S
 // ── Navigation ─────────────────────────────────────────────────────────────
 
 export const NAVIGATION_QUERY = `
-  *[_id == "navigation" && _type == "navigation"][0] {
+  *[_id == "${SINGLETON_IDS.navigation}" && _type == "navigation"][0] {
     "mainNav": mainNav[] {
       _key,
       label,
@@ -149,8 +150,8 @@ export const getNavigation = cache(async function getNavigation(): Promise<Sanit
 // Used by navigation (lib/links/navigationPolicy.ts) so no link leads to a 404.
 
 export const PAGE_AVAILABILITY_QUERY = `{
-  "contactPage": defined(*[_id == "contactPage" && _type == "contactPage"][0]._id),
-  "aboutPage": defined(*[_id == "aboutPage" && _type == "aboutPage"][0]._id)
+  "contactPage": defined(*[_id == "${SINGLETON_IDS.contactPage}" && _type == "contactPage"][0]._id),
+  "aboutPage": defined(*[_id == "${SINGLETON_IDS.aboutPage}" && _type == "aboutPage"][0]._id)
 }`
 
 export const getPageAvailability = cache(async function getPageAvailability(): Promise<PageAvailability> {
@@ -163,7 +164,7 @@ export const getPageAvailability = cache(async function getPageAvailability(): P
 // ── Home Page ──────────────────────────────────────────────────────────────
 
 export const HOME_PAGE_QUERY = `
-  *[_id == "homePage" && _type == "homePage"][0] {
+  *[_id == "${SINGLETON_IDS.homePage}" && _type == "homePage"][0] {
     "hero": hero {
       headline,
       subheadline,
@@ -326,7 +327,7 @@ export const getCollections = cache(async function getCollections(): Promise<San
 })
 
 export const COLLECTIONS_PAGE_QUERY = `
-  *[_id == "collectionsPage" && _type == "collectionsPage"][0] {
+  *[_id == "${SINGLETON_IDS.collectionsPage}" && _type == "collectionsPage"][0] {
     eyebrow,
     title,
     intro,
@@ -389,7 +390,7 @@ const PROCESS_SECTION_FIELDS = `
 `
 
 export const ABOUT_PAGE_QUERY = `
-  *[_id == "aboutPage" && _type == "aboutPage"][0] {
+  *[_id == "${SINGLETON_IDS.aboutPage}" && _type == "aboutPage"][0] {
     "hero": hero {
       headline,
       subheadline,
@@ -422,7 +423,7 @@ export const getAboutPage = cache(async function getAboutPage(): Promise<SanityA
 // ── Contact Page ───────────────────────────────────────────────────────────
 
 export const CONTACT_PAGE_QUERY = `
-  *[_id == "contactPage" && _type == "contactPage"][0] {
+  *[_id == "${SINGLETON_IDS.contactPage}" && _type == "contactPage"][0] {
     headline,
     subheadline,
     email,
@@ -454,7 +455,7 @@ export const getContactPage = cache(async function getContactPage(): Promise<San
 // Avoids fetching the full contact page on every form submission.
 
 export const CONTACT_FORM_CONFIG_QUERY = `
-  *[_id == "contactPage" && _type == "contactPage"][0] {
+  *[_id == "${SINGLETON_IDS.contactPage}" && _type == "contactPage"][0] {
     email,
     formEnabled
   }
