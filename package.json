@@ -7,7 +7,7 @@
     "test:migration": "node --import tsx --test scripts/sanity/singletonMigration.test.ts",
     "test": "node --import tsx --test lib/links/navigationPolicy.test.ts lib/sanity/singletonQueries.test.ts sanity/singletonGuards.test.ts scripts/sanity/singletonMigration.test.ts",
     "sanity:inspect": "sanity exec scripts/sanity/inspect-dataset.ts --with-user-token",
-    "sanity:migrate-singletons": "sanity exec scripts/sanity/migrate-singleton-ids.ts --with-user-token"
+    "sanity:migrate-singletons": "sanity exec scripts/sanity/migrate-singleton-ids.ts --with-user-token --"
   },
   "dependencies": {
     "@portabletext/react": "^6.0.2",

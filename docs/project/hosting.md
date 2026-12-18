@@ -46,6 +46,7 @@ The export includes drafts and assets by default (do not pass `--no-drafts` or
 | Backup | Taken | Content |
 | ------ | ----- | ------- |
 | `production-2026-12-16.tar.gz` | 2026-12-16, before PR 2 | 4 documents (3 drafts, 1 published), 2 image assets; SHA-256 `ce70320a…` |
+| `production-2026-12-17-pre-apply.tar.gz` | 2026-12-17, immediately before the singleton migration | Same 4 documents and revisions, 2 image assets; SHA-256 `6cfb9074…` |
 
 ---
 
@@ -113,8 +114,10 @@ dataset change (copying documents) are deployed separately and **in this order**
    staging; navigation and `/contact` follow the canonical document (allow for cache
    propagation, below), and no legacy document is ever shown.
 
-The freeze lasts from step 4 until step 5 is verified. Owner onboarding starts only after
-steps 5–7 are verified.
+The editorial freeze lasts from the final dry run (step 4) through cutover verification
+(step 5) and legacy reconciliation and deletion (step 6); it ends when step 7 begins,
+because lifecycle verification is itself a controlled edit. Owner onboarding starts only
+after steps 5–7 are verified.
 
 The migration never creates `siteSettings` or `collectionsPage` (no source documents):
 open them in the Studio and the first edit creates the canonical draft.
@@ -126,7 +129,10 @@ unpublished.
 ### Editorial freeze
 
 Nobody edits, publishes or unpublishes in the Studio, and no other script or import runs
-against the dataset, from the final dry run until the cutover deploy is verified. The
+against the dataset, from the final dry run until the cutover deploy is verified and the
+legacy documents are reconciled and deleted (steps 4–6). During steps 5–6 the only
+permitted writes are the approved reference reassignments and the approved legacy
+deletion. The
 project currently has one member, so the freeze means the operator alone works in the
 dataset; with more editors, tell them before starting and after finishing. `--apply`
 refuses to run without `--freeze-confirmed`.
