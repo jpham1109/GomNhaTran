@@ -16,11 +16,11 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 | # | PR | Status |
 | - | -- | ------ |
 | 1 | Link safety (homepage fallback, navigation policy) + responsive refinements | ✅ |
-| 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging | 🔄 |
+| 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging — merged (#14) and cutover complete 2026-12-23 (`docs/project/hosting.md`) | ✅ |
 | — | **Privacy remediation** — personal contact details in published contact pages replaced with business details (2026-12-22; `docs/project/hosting.md` → "Dataset privacy") | ✅ |
 | 3 | Shared Store documents + business contact details | ⬜ |
 | 4 | Homepage content model | ⬜ |
-| — | **Owner onboarding stage 1** — edit Homepage and Store drafts | ⬜ |
+| — | **Owner onboarding stage 1** — edit Homepage and Store drafts. Separate acceptance milestone; requires the "Discard changes" safeguard, her own-account authentication test and the invitation roles settled first (`hosting.md` → "Owner access") | ⬜ |
 | 5 | Homepage on real CMS data | ⬜ |
 | 6 | Secure draft preview | ⬜ |
 | — | **Owner onboarding stage 2** — preview drafts on staging | ⬜ |
@@ -114,8 +114,31 @@ with owner onboarding.
   Studio check) — Homepage, Navigation and Our Story exist only as canonical drafts, so the
   footer's "Discard changes" deletes the only copy (recoverable only from History or a
   backup). **Must be addressed before owner editing begins**: hide or guard the action for
-  singletons without a published version, or publish valid versions first. Until then the
-  editorial freeze covers it: nobody uses it.
+  singletons without a published version, or publish valid versions first. The freeze
+  ended on 2026-12-23; until the safeguard exists, the standing rule is that nobody uses
+  it on these singletons (`hosting.md` → "Editorial freeze").
+- ⬜ **"Untitled" for unpublished singletons** (observed 2026-12-23, step 7) — in the
+  Published view, a singleton without a published version shows as "Untitled" instead of
+  its fixed Vietnamese title. Decide whether to address it in the Studio; cover it in
+  owner onboarding either way.
+
+### Tooling refinements
+
+- ⬜ **`contentHash` must ignore Sanity system metadata** (observed 2026-12-23, step 7) —
+  Studio publishes add `_system` (e.g. `_system.base`, the revision a draft was based on)
+  to documents. `contentHash` in `scripts/sanity/singletonMigration.ts` excludes only
+  `_id`, `_rev`, `_createdAt` and `_updatedAt`, so two documents with identical content
+  hash differently when one carries `_system`. Exclude `_system` from content
+  comparisons. Required regression tests (`scripts/sanity/singletonMigration.test.ts`):
+  - identical content with and without `_system` (and with different `_system` values)
+    hashes the same;
+  - a change to any content field, nested value, array order or array item `_key` still
+    changes the hash;
+  - `_type` remains part of the comparison;
+  - the planner's "already copied" detection treats a canonical copy that differs from its
+    source only by `_system` as already copied, not as a conflict;
+  - fingerprints are unchanged for documents without `_system` (existing tests keep
+    passing).
 - ⬜ **Contact Email field description** — says form submissions go to this address, which
   conflicts with the decision to keep the form recipient in a server-side environment
   variable (PR 8).
