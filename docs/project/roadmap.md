@@ -15,8 +15,9 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 
 | # | PR | Status |
 | - | -- | ------ |
-| 1 | Link safety (homepage fallback, navigation policy) + responsive refinements | 🔄 |
-| 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging | ⬜ |
+| 1 | Link safety (homepage fallback, navigation policy) + responsive refinements | ✅ |
+| 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging | 🔄 |
+| — | **Privacy remediation** — personal contact details in published contact pages replaced with business details (2026-12-22; `docs/project/hosting.md` → "Dataset privacy") | ✅ |
 | 3 | Shared Store documents + business contact details | ⬜ |
 | 4 | Homepage content model | ⬜ |
 | — | **Owner onboarding stage 1** — edit Homepage and Store drafts | ⬜ |
@@ -25,11 +26,37 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 | — | **Owner onboarding stage 2** — preview drafts on staging | ⬜ |
 | 7 | Shared Footer (needs visual approval) | ⬜ |
 | 8 | Stores & Contact + contact form delivery | ⬜ |
+| — | **Continuous Integration** — GitHub Actions verification on pull requests (separate engineering task, see below) | ⬜ |
 | 9 | Launch-readiness review | ⬜ |
+
+Verification record: PR 2 (HEAD `884c23b`), independent maintainer verification on
+2026-12-23 (`rules.md` → "Pre-merge Verification"): `npm test` 86 passed, 0 failed,
+0 skipped, 6.48 s. A point-in-time record, not a fixed expectation: counts change as tests
+are added.
 
 Immediate goal: PRs 1–4, so the business owner can start entering real Homepage and Store content.
 Deferred: merchandise taxonomy, variations/SKUs, inventory, collection relationship
 migrations, merchandise-dependent Homepage sections, full Collection and Product pages.
+
+### Continuous Integration (engineering milestone, before public launch)
+
+A separate engineering task, not part of a feature PR: a GitHub Actions workflow that runs
+the pre-merge verification (`rules.md` → "Pre-merge Verification") on every pull request.
+
+- ⬜ Reproducible Node.js environment, taken from `.nvmrc` and consistent with
+  `engines.node` in `package.json`
+- ⬜ Deterministic dependency installation with `npm ci` (lockfile only)
+- ⬜ Regression tests (`npm test`), TypeScript check (`npx tsc --noEmit`) and production build
+  (`npm run build`) on pull requests
+- ⬜ Secure environment handling: only the public `NEXT_PUBLIC_SANITY_*` values the build
+  needs; no tokens, API keys or production credentials it does not need; `SITE_INDEXING`
+  unset
+- ⬜ Required passing status checks before merging into `main` (branch protection)
+- ⬜ Verification only: the workflow never writes to the CMS dataset and never deploys
+  (Vercel deployments stay with the Vercel Git integration)
+- ⬜ Add a lint step once ESLint exists (see "Design System" list)
+
+Maintainer reproduction of results stays part of the merge process.
 
 ---
 
@@ -59,6 +86,39 @@ a complete, polished brand site ready for public launch.
   — required for inquiry form to deliver emails in production
 - ⬜ Set `RESEND_FROM_ADDRESS` in `.env.local` and Vercel environment variables
   — must be a verified sending address on a confirmed Resend domain; noted with TODO in `app/(site)/contact/actions.ts`
+- ⬜ Contact action constructs `new Resend()` at module scope, which throws when
+  `RESEND_API_KEY` is unset; submissions then fail with an unhandled error instead of the
+  friendly message (fails closed, no email sent). Fix with the PR 8 delivery work.
+
+### Studio refinements (observed 2026-12-17, PR 2 verification; deferred)
+
+Recorded during the post-migration Studio checks. Not in PR 2 scope; schedule before or
+with owner onboarding.
+
+- ⬜ **Unpublish discoverability** — in Sanity 5 the Unpublish action appears only in the
+  Published view (Published chip or perspective), not in the default Drafts view. Cover it
+  in owner onboarding material; consider a custom placement if the owner finds it confusing.
+- ⬜ **Validation errors on migrated content** — Homepage, Navigation and About drafts carry
+  pre-existing validation errors (copied unchanged), so Publish is disabled for them. Resolve
+  in the Homepage/Store content PRs before owner onboarding.
+- ✅ **Document titles showed raw data** (e.g. "mainNav: [{link: …}]") — fixed in PR 2:
+  all six singletons use fixed Vietnamese preview titles (`SINGLETON_TITLES`).
+- ✅ **Comments disabled** in PR 2 (paid Sanity feature, not needed).
+- ⬜ **Vietnamese field labels, descriptions, placeholders and editable starter content** —
+  with the Store and Homepage content models (PRs 3–4), before owner onboarding.
+- ⬜ **Tasks** ("Create new task" in the document menu) are still enabled; decide whether
+  to hide them with the PR 3–4 Studio work.
+- ⬜ **"Paste document" on singletons** — the header menu can overwrite a singleton's content
+  with a copied document (History can restore it). Decide whether to hide it for singletons.
+- ⬜ **Safeguard: "Discard changes" on draft-only singletons** (observed 2026-12-23, Gate 1
+  Studio check) — Homepage, Navigation and Our Story exist only as canonical drafts, so the
+  footer's "Discard changes" deletes the only copy (recoverable only from History or a
+  backup). **Must be addressed before owner editing begins**: hide or guard the action for
+  singletons without a published version, or publish valid versions first. Until then the
+  editorial freeze covers it: nobody uses it.
+- ⬜ **Contact Email field description** — says form submissions go to this address, which
+  conflicts with the decision to keep the form recipient in a server-side environment
+  variable (PR 8).
 
 ### Design System (Pre-Launch)
 

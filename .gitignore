@@ -12,3 +12,9 @@ ai/
 v0-import/
 # Browser-tool screenshots for review — local only (docs/project/rules.md)
 review-screenshots/
+
+# Local Sanity dataset backups and inspection output (may contain unpublished content)
+backups/
+
+# Vercel CLI project link (created by `vercel link`; local only)
+.vercel/

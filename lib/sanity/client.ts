@@ -17,6 +17,9 @@ export const client = createClient({
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
   dataset: process.env.NEXT_PUBLIC_SANITY_DATASET ?? 'production',
   apiVersion: '2025-01-01',
+  // The public site only ever reads published content. Draft preview (PR 6)
+  // will use a separate, server-only client.
+  perspective: 'published',
   // useCdn: true caches responses at the CDN edge — fast, but up to 60s stale.
   // Set to false during development or when using draft preview mode.
   useCdn: process.env.NODE_ENV === 'production',

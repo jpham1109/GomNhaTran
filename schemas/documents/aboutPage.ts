@@ -1,4 +1,5 @@
 import { defineType, defineField } from 'sanity'
+import { SINGLETON_TITLES } from '../../lib/sanity/singletons'
 
 export default defineType({
   name: 'aboutPage',
@@ -37,4 +38,8 @@ export default defineType({
       group: 'seo',
     }),
   ],
+  // Fixed Vietnamese title (lib/sanity/singletons.ts), never derived from content.
+  preview: {
+    prepare: () => ({ title: SINGLETON_TITLES.aboutPage }),
+  },
 })

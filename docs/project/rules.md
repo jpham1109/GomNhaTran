@@ -86,6 +86,11 @@ Routes must not contain complex data-shaping logic or duplicate presentation log
 - Sanity stores structured content only. No HTML, no styling, no layout logic in CMS fields.
 - Prefer semantic field names, reusable object types, and structured fields over rich text where possible.
 - Pages have defined section slots. Editors do not assemble pages freely.
+- Singleton page types live at a canonical document ID equal to their type name (`lib/sanity/singletons.ts`). Queries select singletons by that ID (`*[_id == "contactPage" && _type == "contactPage"][0]`), never by type alone, so a legacy or duplicate document can't stand in for an unpublished page. New singletons go in the registry, the Studio structure (`sanity/structure.ts`) and get a canonical-ID query.
+- Studio controls (no create/duplicate/delete for singletons) guide editors; they are not data-level uniqueness.
+- Studio structure labels are Vietnamese; unreleased content sits under "Đang phát triển".
+- Dataset scripts run with the CLI login (`--with-user-token`), the raw perspective and no CDN, print IDs/revisions/field names only, and default to a dry run. Back up before any write (`docs/project/hosting.md`).
+- Run `npm test` after changing queries, singletons or migration tooling.
 
 ---
 
@@ -167,6 +172,36 @@ Branch names follow a prefix convention based on the nature of the work:
 | `docs/`   | Documentation only                            |
 
 Examples: `feat/contact-page`, `fix/metadata-fallbacks`, `design/site-foundation`, `docs/readme-update-phase-1`
+
+---
+
+## Pre-merge Verification
+
+Before a pull request is merged into `main`, the maintainer reproduces its checks locally,
+independently of results reported by Claude, a reviewer or a tool. Automated results count
+only once they have been reproduced. Run from the repository root:
+
+| Step | Command | What it proves |
+| ---- | ------- | -------------- |
+| 1 | `nvm use` | Runs the Node.js version in `.nvmrc` (must match `engines.node` in `package.json`; `npm run build` refuses any other major version) |
+| 2 | `npm ci` | Clean, deterministic install exactly from `package-lock.json`. Use it when a clean dependency installation is required: after dependency or lockfile changes, after switching Node.js versions, or when `node_modules` is in doubt. Unlike `npm install`, it never changes the lockfile |
+| 3 | `npm test` | Regression tests: behaviour of the policies, queries, Studio guards and migration tooling |
+| 4 | `npx tsc --noEmit` | Type correctness across the whole project, including files no test imports |
+| 5 | `npm run build` | The production build compiles, prerenders and type-checks as it will on Vercel |
+
+The checks are complementary, not interchangeable: passing tests do not prove the project
+type-checks or builds, and a successful build does not exercise the tests.
+
+Build environment: `.env.local` with `NEXT_PUBLIC_SANITY_PROJECT_ID` and
+`NEXT_PUBLIC_SANITY_DATASET` only. No token is needed, and `SITE_INDEXING` stays unset
+(noindex by default; `docs/project/hosting.md` → "Search indexing"). Prerendering reads
+published content from the dataset; it never writes. While the dev server is running,
+build in a separate worktree so `.next` is not shared.
+
+Report results as counted (tests passed, failed and skipped, plus duration). Test counts
+change as tests are added or removed; compare against the pull request, not a fixed number.
+Continuous Integration will automate these checks (`roadmap.md` → "Continuous Integration");
+it does not replace the maintainer's review.
 
 ---
 

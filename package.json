@@ -1,9 +1,17 @@
 {
   "scripts": {
     "dev": "next dev -p 3100",
+    "prebuild": "node scripts/check-node-version.mjs",
     "build": "next build",
     "start": "next start",
-    "test:navigation": "node --import tsx --test lib/links/navigationPolicy.test.ts"
+    "test:navigation": "node --import tsx --test lib/links/navigationPolicy.test.ts",
+    "test:migration": "node --import tsx --test scripts/sanity/singletonMigration.test.ts",
+    "test": "node --import tsx --test lib/links/navigationPolicy.test.ts lib/site/indexing.test.ts lib/sanity/singletonQueries.test.ts sanity/singletonGuards.test.ts sanity/singletonPreviews.test.ts scripts/sanity/singletonMigration.test.ts",
+    "sanity:inspect": "sanity exec scripts/sanity/inspect-dataset.ts --with-user-token",
+    "sanity:migrate-singletons": "sanity exec scripts/sanity/migrate-singleton-ids.ts --with-user-token --"
+  },
+  "engines": {
+    "node": "22.x"
   },
   "dependencies": {
     "@portabletext/react": "^6.0.2",

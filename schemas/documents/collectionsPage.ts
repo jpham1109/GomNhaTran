@@ -1,4 +1,5 @@
 import { defineType, defineField } from 'sanity'
+import { SINGLETON_TITLES } from '../../lib/sanity/singletons'
 
 // Singleton for the /collections index. Every field is optional: the route
 // supplies fallback copy, so the page renders before this is ever published.
@@ -59,7 +60,8 @@ export default defineType({
       group: 'seo',
     }),
   ],
+  // Fixed Vietnamese title (lib/sanity/singletons.ts), never derived from content.
   preview: {
-    prepare: () => ({ title: 'Collections Page' }),
+    prepare: () => ({ title: SINGLETON_TITLES.collectionsPage }),
   },
 })
