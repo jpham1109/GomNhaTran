@@ -110,6 +110,12 @@ with owner onboarding.
   to hide them with the PR 3–4 Studio work.
 - ⬜ **"Paste document" on singletons** — the header menu can overwrite a singleton's content
   with a copied document (History can restore it). Decide whether to hide it for singletons.
+- ⬜ **Safeguard: "Discard changes" on draft-only singletons** (observed 2026-12-23, Gate 1
+  Studio check) — Homepage, Navigation and Our Story exist only as canonical drafts, so the
+  footer's "Discard changes" deletes the only copy (recoverable only from History or a
+  backup). **Must be addressed before owner editing begins**: hide or guard the action for
+  singletons without a published version, or publish valid versions first. Until then the
+  editorial freeze covers it: nobody uses it.
 - ⬜ **Contact Email field description** — says form submissions go to this address, which
   conflicts with the decision to keep the form recipient in a server-side environment
   variable (PR 8).
