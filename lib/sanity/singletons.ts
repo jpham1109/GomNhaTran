@@ -37,6 +37,19 @@ export const SINGLETON_IDS: { readonly [T in SingletonType]: T } = {
   contactPage: 'contactPage',
 }
 
+/**
+ * Vietnamese titles shown for each singleton in the Studio: structure items,
+ * the document pane and document previews (search, references, History).
+ */
+export const SINGLETON_TITLES: { readonly [T in SingletonType]: string } = {
+  siteSettings: 'Cài đặt trang web',
+  navigation: 'Điều hướng',
+  homePage: 'Trang chủ',
+  collectionsPage: 'Trang Bộ sưu tập',
+  aboutPage: 'Câu chuyện của chúng tôi',
+  contactPage: 'Cửa hàng & Liên hệ',
+}
+
 export function isSingletonType(type: string | undefined): type is SingletonType {
   return (SINGLETON_TYPES as readonly string[]).includes(type ?? '')
 }

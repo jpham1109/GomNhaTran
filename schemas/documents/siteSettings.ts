@@ -1,4 +1,5 @@
 import { defineType, defineField } from 'sanity'
+import { SINGLETON_TITLES } from '../../lib/sanity/singletons'
 
 export default defineType({
   name: 'siteSettings',
@@ -40,4 +41,8 @@ export default defineType({
       validation: Rule => Rule.max(120),
     }),
   ],
+  // Fixed Vietnamese title (lib/sanity/singletons.ts), never derived from content.
+  preview: {
+    prepare: () => ({ title: SINGLETON_TITLES.siteSettings }),
+  },
 })

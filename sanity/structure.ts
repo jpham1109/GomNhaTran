@@ -11,9 +11,10 @@
  */
 
 import type { StructureBuilder, StructureResolver } from 'sanity/structure'
-import { SINGLETON_IDS, type SingletonType } from '../lib/sanity/singletons'
+import { SINGLETON_IDS, SINGLETON_TITLES, type SingletonType } from '../lib/sanity/singletons'
 
-function singleton(S: StructureBuilder, type: SingletonType, title: string) {
+function singleton(S: StructureBuilder, type: SingletonType) {
+  const title = SINGLETON_TITLES[type]
   return S.listItem()
     .id(type)
     .title(title)
@@ -25,11 +26,11 @@ export const structure: StructureResolver = (S) =>
   S.list()
     .title('Nội dung')
     .items([
-      singleton(S, 'homePage', 'Trang chủ'),
-      singleton(S, 'contactPage', 'Cửa hàng & Liên hệ'),
+      singleton(S, 'homePage'),
+      singleton(S, 'contactPage'),
       S.divider(),
-      singleton(S, 'navigation', 'Điều hướng'),
-      singleton(S, 'siteSettings', 'Cài đặt trang web'),
+      singleton(S, 'navigation'),
+      singleton(S, 'siteSettings'),
       S.divider(),
       S.listItem()
         .id('in-development')
@@ -39,8 +40,8 @@ export const structure: StructureResolver = (S) =>
             .id('in-development')
             .title('Đang phát triển')
             .items([
-              singleton(S, 'aboutPage', 'Câu chuyện của chúng tôi'),
-              singleton(S, 'collectionsPage', 'Trang Bộ sưu tập'),
+              singleton(S, 'aboutPage'),
+              singleton(S, 'collectionsPage'),
               S.divider(),
               S.documentTypeListItem('collection').title('Bộ sưu tập'),
               S.documentTypeListItem('product').title('Sản phẩm'),

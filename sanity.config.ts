@@ -18,5 +18,7 @@ export default defineConfig({
   document: {
     newDocumentOptions,
     actions: documentActions,
+    // Comments are a paid Sanity feature we don't use; hide the interface.
+    comments: { enabled: false },
   },
 })
