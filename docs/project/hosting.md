@@ -4,10 +4,11 @@
 > documents can be read by anyone through the API, drafts cannot). Commands run from the
 > repository root; `sanity.cli.ts` reads the project and dataset from `.env.local`.
 
-Status (2026-12-22): dataset sections complete; singleton migration applied and verified
-(2026-12-17); privacy remediation applied and verified (2026-12-22, "Dataset privacy"
-below). Protected Vercel staging is configured (PR 2 Step 3); its acceptance checks and the
-remaining cutover gates are open (see "Vercel staging" below).
+Status (2026-12-23): **PR 2 cutover complete.** Singleton migration (2026-12-17), privacy
+remediation (2026-12-22), merge and stable-deployment verification, legacy deletion and
+lifecycle verification (2026-12-23) are all done and accepted; a sanitized post-cutover
+backup is verified; the **editorial freeze ended on 2026-12-23**. Staging stays protected
+and noindex. Owner onboarding is a separate acceptance milestone ("Owner access" below).
 
 ---
 
@@ -45,11 +46,20 @@ The export includes drafts and assets by default (do not pass `--no-drafts` or
 5. `system.group` / `system.retention` documents are not exported by design; they are
    managed by Sanity and not needed for a restore.
 
-| Backup | Taken | Content |
-| ------ | ----- | ------- |
-| `production-2026-12-16.tar.gz` | 2026-12-16, before PR 2 | 4 documents (3 drafts, 1 published), 2 image assets; SHA-256 `ce70320a…` |
-| `production-2026-12-17-pre-apply.tar.gz` | 2026-12-17, immediately before the singleton migration | Same 4 documents and revisions, 2 image assets; SHA-256 `6cfb9074…` |
-| `production-2026-12-22-pre-privacy.tar.gz` | 2026-12-22, immediately before the privacy remediation | 8 documents (6 drafts, 2 published: the 4 legacy documents and the 4 canonical copies, revisions as after the migration), 2 image assets; SHA-256 `86364394…`. Contains the personal contact details being removed: keep it local and delete it once it is no longer needed for recovery |
+| Backup | Taken | Content | Status |
+| ------ | ----- | ------- | ------ |
+| `production-2026-12-16.tar.gz` | 2026-12-16, before PR 2 | 4 documents (3 drafts, 1 published), 2 image assets; SHA-256 `ce70320a…` | **Disposed 2026-12-23** (contained personal contact details) |
+| `production-2026-12-17-pre-apply.tar.gz` | 2026-12-17, immediately before the singleton migration | Same 4 documents and revisions, 2 image assets; SHA-256 `6cfb9074…` | **Disposed 2026-12-23** (contained personal contact details) |
+| `production-2026-12-22-pre-privacy.tar.gz` | 2026-12-22, immediately before the privacy remediation | 8 documents (the 4 legacy documents and the 4 canonical copies), 2 image assets; SHA-256 `86364394…` | **Disposed 2026-12-23** (contained personal contact details) |
+| `production-2026-12-23-pre-legacy-deletion.tar.gz` | 2026-12-23, immediately before the legacy deletion | 8 documents at the post-remediation revisions (the 4 legacy documents and the 4 canonical copies), 2 image assets; SHA-256 `c49484aa…`. Verified free of the old personal contact details. Restores the legacy documents if ever needed (`dataset import … --missing`) | Kept |
+| `production-2026-12-23-post-cutover.tar.gz` | 2026-12-23, after lifecycle verification | 4 documents (`drafts.navigation`, `drafts.homePage`, `drafts.aboutPage`, published `contactPage` @`ccbUt63Tl0N4E3tK8q5XO8`), revisions equal to the live dataset; 2 image assets whose SHA-1 and size match the live assets; all 3 image placeholders resolve; no personal contact details anywhere in the archive; SHA-256 `a92ef1bf…`. **Current restore point** | Kept |
+
+**Disposal (2026-12-23, approved).** The three backups marked disposed, and their
+`.sha256` files, were deleted from `backups/` after the post-cutover backup was verified.
+They were never committed or shared and were not in the Trash. A hash-based scan of the
+repository and the session's scratch folders found no other copy of the old values. Copies
+may still exist in machine-level backups (e.g. Time Machine) taken while they were on disk,
+and in Sanity's document history (project members only).
 
 ---
 
@@ -85,8 +95,19 @@ deleted from the archive's ID set unless they are in the archive.
      every reference resolves (no `MISSING` entries in "All references").
    - For documents that should be back to their backed-up state, compare content with
      the archive: export again and compare each document's content without system
-     fields (`_rev`, `_createdAt`, `_updatedAt`), e.g. with the `contentHash` helper in
-     `scripts/sanity/singletonMigration.ts`.
+     fields (`_rev`, `_createdAt`, `_updatedAt`, and `_system`), e.g. with the
+     `contentHash` helper in `scripts/sanity/singletonMigration.ts`. **Until the
+     `_system` refinement lands** (`roadmap.md` → "Tooling refinements"), that helper
+     counts `_system` as content: documents last published from the Studio carry
+     `_system.base`, so a restored document can hash differently with identical content.
+     Remove `_system` from both sides before hashing, or compare field by field; treat a
+     difference only in `_system` as a match and any other difference as a mismatch.
+   - **Normalize image references first.** Exports replace each image reference with an
+     `_sanityAsset` placeholder (`image@file://./images/<sha1>-<w>x<h>.<ext>`), while the
+     live dataset holds `asset._ref` (`image-<sha1>-<w>x<h>-<ext>`). Compare both sides in
+     the same form, e.g. by comparing two exports, or by mapping placeholders and
+     references to their SHA-1. The SHA-1 also verifies the archived image file itself
+     (it equals the file's SHA-1 and the live asset's `sha1hash`).
    - Asset references resolve and images render in the Studio.
    - The site and Studio show the expected pages (allow for cache propagation, below).
 
@@ -128,24 +149,39 @@ dataset change (copying documents) are deployed separately and **in this order**
    propagation, below), and no legacy document is ever shown. Never republish personal
    contact details.
 
-Status: steps 1–4 done (2026-12-17, transaction `IiXVqei5DwAI6fIyN6bO4Q`); the privacy
-remediation part of step 6 done early, as an approved exception to the freeze (2026-12-22,
-transaction `pAnNBUwg6fxVQ7jmzBtXWh`); step 5 open.
+Status:
+- Steps 1–4 done (2026-12-17, transaction `IiXVqei5DwAI6fIyN6bO4Q`).
+- Step 5 done: Gate 1 on the branch Preview of `884c23b` (2026-12-23); Gate 2 merge approval
+  for `97074c5` (PR #14, merge commit `bc9df8e`); Gate 3 on the stable Production
+  deployment from `main` (2026-12-23). The temporary Preview CORS origin was removed after
+  Gate 3. Owner authentication is a separate onboarding acceptance item, not a cutover gate.
+- Step 6 done: privacy remediation (2026-12-22, transaction `pAnNBUwg6fxVQ7jmzBtXWh`, an
+  approved exception to the freeze) and legacy deletion (2026-12-23, below).
+- Step 7 done on `contactPage` and accepted (2026-12-23, "Lifecycle verification record"
+  below).
+- Post-cutover backup verified and the editorial freeze **ended on 2026-12-23**. The
+  cutover is complete.
 
 **Revisions after the migration record.** The migration verification above (2026-12-17)
 remains the record of the migration: the `contactPage` copy was created at revision
 `IiXVqei5DwAI6fIyN6bO4Q` from legacy `e50979a7-9610-49d3-9de8-baba4500db29` at revision
 `rddFxC9weyoCmioSep8fH7`. Both documents were then changed intentionally by the approved
-privacy remediation and are now at revision `pAnNBUwg6fxVQ7jmzBtXWh`, still with identical
-content (the dry run reports the contact page as "already copied"). The post-remediation
-dry run fingerprint `5858ef0c9ee2d966` only describes that state; it authorises nothing.
+privacy remediation (2026-12-22), after which both were at revision
+`pAnNBUwg6fxVQ7jmzBtXWh` with identical content (the dry run then reported the contact page
+as "already copied"). The post-remediation dry run fingerprint `5858ef0c9ee2d966` described
+only that state and authorised nothing. That state no longer exists: the legacy document
+was deleted (2026-12-23, "Legacy deletion record") and `contactPage` was republished during
+step 7; the current state is recorded in "Lifecycle verification record" and the
+post-cutover backup ("Backups").
 
 The editorial freeze lasts from the final dry run (step 4) through cutover verification
-(step 5) and privacy remediation, legacy reconciliation and deletion (step 6); it ends when
-step 7 begins, because lifecycle verification is itself a controlled edit. During steps
-5–6 the only permitted writes are individually approved ones (privacy remediation,
-reference reassignments, legacy deletion). Owner onboarding starts only after steps 5–7
-are verified.
+(step 5), privacy remediation, legacy reconciliation and deletion (step 6), and lifecycle
+verification (step 7); it ends only when step 7 has been accepted and a sanitized
+post-cutover backup has been verified. During steps 5–7 the only permitted writes are
+individually approved ones (privacy remediation, reference reassignments, legacy deletion,
+and the step 7 lifecycle test, an approved exception limited to the documents it names).
+Owner onboarding starts only after steps 5–7 are verified. (Completed: the freeze ended on
+2026-12-23.)
 
 The migration never creates `siteSettings` or `collectionsPage` (no source documents):
 open them in the Studio and the first edit creates the canonical draft.
@@ -157,12 +193,21 @@ unpublished.
 ### Editorial freeze
 
 Nobody edits, publishes or unpublishes in the Studio, and no other script or import runs
-against the dataset, from the final dry run until the cutover deploy is verified and the
-legacy documents are reconciled and deleted (steps 4–6). During steps 5–6 the only
-permitted writes are individually approved ones: privacy remediation, reference
-reassignments and the legacy deletion. The project currently has one member, so the freeze means the operator alone works in the
+against the dataset, from the final dry run until step 7 is accepted and the sanitized
+post-cutover backup is verified (steps 4–7). During steps 5–7 the only permitted writes
+are individually approved ones: privacy remediation, reference reassignments, the legacy
+deletion, and the step 7 lifecycle test as an approved exception (limited to the documents
+it names, restored afterwards). The project currently has one member, so the freeze means the operator alone works in the
 dataset; with more editors, tell them before starting and after finishing. `--apply`
 refuses to run without `--freeze-confirmed`.
+
+**Completed.** The PR 2 freeze ran from the final dry run on 2026-12-17 until
+2026-12-23, when step 7 was accepted and the sanitized post-cutover backup was verified.
+Approved writes during it: the migration copy, the privacy remediation, the legacy
+deletion and the step 7 lifecycle test. Normal editing may resume, with one standing rule
+until the safeguard exists: do not use "Discard changes" on the draft-only singletons
+(Homepage, Navigation, Our Story), because it deletes their only copy (`roadmap.md` →
+Studio refinements).
 
 ### What the fingerprint authorises
 
@@ -210,6 +255,8 @@ verification failed:
 4. Any deletion of a canonical copy needs explicit approval and a backup first. The
    pre-migration backup restores the legacy state if needed (see "Restoring from a
    backup"; canonical copies are documents created after that backup).
+   (Historical: the migration verified, the pre-migration backups were disposed on
+   2026-12-23; the current restore point is `production-2026-12-23-post-cutover.tar.gz`.)
 
 ### Reference reconciliation before legacy deletion
 
@@ -227,6 +274,74 @@ legacy document:
 4. Then request deletion approval, back up, and delete.
 
 On 2026-12-16 there were no references to any legacy singleton ID.
+
+### Legacy deletion record (2026-12-23)
+
+Approved separately after Gate 3. Deleted, in one transaction (`VUqXkPjCsa93wyRbynYRiC`,
+21:49 UTC), exactly:
+
+| Legacy ID | Type | State | Revision at deletion | Canonical copy (unchanged) |
+| --------- | ---- | ----- | -------------------- | -------------------------- |
+| `drafts.df266a44-2dd9-4b8e-9c78-eaa178067dba` | navigation | draft | `fd4ab727-a22a-44c3-a731-e1580788677e` | `drafts.navigation` @`IiXVqei5DwAI6fIyN6bO4Q` |
+| `drafts.7ca57e4d-2e3a-49b1-96b2-ea19453f0671` | homePage | draft | `1b9de1e1-b1c1-48e4-a4ce-d8c0c16a443a` | `drafts.homePage` @`IiXVqei5DwAI6fIyN6bO4Q` |
+| `drafts.a4188eef-7660-497a-a769-11bc0b61c035` | aboutPage | draft | `98f6c22c-a1a9-4a2f-bf27-d1a9ebbce6ba` | `drafts.aboutPage` @`IiXVqei5DwAI6fIyN6bO4Q` |
+| `e50979a7-9610-49d3-9de8-baba4500db29` | contactPage | published | `pAnNBUwg6fxVQ7jmzBtXWh` | `contactPage` @`pAnNBUwg6fxVQ7jmzBtXWh` |
+
+Procedure: fresh backup (`production-2026-12-23-pre-legacy-deletion.tar.gz`, verified and
+free of personal contact details); pre-check of legacy and canonical revisions, content
+hashes (each legacy document identical to its canonical copy), references (none to legacy
+IDs, strong or weak; all others resolve) and the dry-run fingerprint `5858ef0c9ee2d966`;
+a server-side dry run with one deliberately wrong revision, rejected with HTTP 409 and
+nothing written; a correct server-side dry run; then the transaction. Each delete was
+preceded by a content-neutral patch guarded by `ifRevisionId`, so any change since review
+would have aborted the whole transaction.
+
+Verified afterwards: no document with a legacy base ID remains in any state; the four
+canonical copies kept their revisions and content hashes; 18 documents and 2 image assets
+remain, with no unresolved reference; the dry run shows every singleton at its canonical
+ID with nothing to copy and nothing blocking (fingerprint `425214dc4a4cc944`, describing
+this state only); the anonymous API and CDN return only `contactPage` with the business
+details; on the stable deployment `/`, `/contact` and `/collections` return 200, `/about`
+remains 404 (draft only), and the Studio opens all four singletons on their canonical
+documents.
+
+### Lifecycle verification record (2026-12-23)
+
+Approved separately, limited to the canonical `contactPage`, on the stable deployment's
+Studio (`https://gom-nha-tran.vercel.app/studio`). The only content change was the
+Subheadline, from "Drop a line" to "Drop a line (lifecycle test)" and back; contact details
+stayed the approved business ones throughout. Before the test: published at revision
+`pAnNBUwg6fxVQ7jmzBtXWh`, no draft; a snapshot of every document's revision and content
+hash and of `contactPage` itself was kept in `backups/` (gitignored).
+
+| Step (UTC) | Dataset | Anonymous API / CDN | Stable site |
+| ---------- | ------- | ------------------- | ----------- |
+| Draft edit | `drafts.contactPage` created; published unchanged | published unchanged; drafts not returned | unchanged (draft isolated) |
+| Publish 22:30:35 | published with test text, draft removed | API at once; CDN 22:32:36 | `/contact` shows test text by 22:32:39 |
+| Unpublish ~22:33:00 | published removed, content kept as draft | API at once (no contact page); CDN 22:33:36 | `/contact` 404 by ~22:33:50; home navigation drops the contact link by 22:34:55; no legacy fallback |
+| Republish 22:35:10 | published again, draft removed | CDN 22:35:17 | `/contact` 200 and navigation link back by 22:37:08 |
+| Restore + publish 22:38:00 | original Subheadline, no draft | API and CDN original | original by 22:38:25 |
+
+Final state: `contactPage` published at revision `ccbUt63Tl0N4E3tK8q5XO8`, no draft; every
+content field identical to the pre-test snapshot, `_id`, `_type` and `_createdAt`
+preserved. The other 17 documents kept their revisions and content. No legacy document,
+no duplicate `contactPage`, only the three expected singleton drafts (`homePage`,
+`navigation`, `aboutPage`), and no unresolved reference. The anonymous API and CDN and
+every page carry no personal contact details; `/about` remains 404; dry run: nothing to
+copy, nothing blocking (fingerprint `59a95744a47e4022`, describing this state only).
+
+Findings:
+- **Propagation takes about 2 minutes** from publish or unpublish to the stable site (Sanity
+  CDN cache of up to ~60–120 s, then the page's 60 s revalidation; each route updates
+  independently, so `/contact` and the home page navigation can disagree briefly). Tell
+  editors to allow a few minutes; on-demand revalidation can shorten this later.
+- **Studio publishes add `_system.base`** (the revision the draft was based on) to the
+  published document. It is system metadata, but `contentHash` in
+  `scripts/sanity/singletonMigration.ts` treats it as content, so the restored page hashes
+  differently from the pre-test one although every content field is identical. Compare
+  content without `_system` in future checks (tooling follow-up).
+- **Unpublished singletons show as "Untitled"** in the Studio's Published view (the fixed
+  title only applies when a version exists in that view); worth covering in onboarding.
 
 ### Cache propagation (60 s revalidation)
 
@@ -253,18 +368,19 @@ once before concluding it failed. On-demand revalidation (webhook) can tighten t
 | Team | Dedicated Pro team, slug `gom-nha-tran`; billed to the business's card | Reported by operator |
 | Project | `gom-nha-tran`, Git repository `jpham1109/GomNhaTran` | Reported by operator |
 | Stable URL | `https://gom-nha-tran.vercel.app` (no custom domain, no DNS changes) | Reported by operator |
-| Protection | Vercel Authentication, **All Deployments** (project level); no bypass tokens, shareable links or exceptions | Unauthenticated `curl` 2026-12-22: every path (`/`, `/contact`, `/studio/**`, `/robots.txt`, `/_next/image`, `/api/*`) → 302 to Vercel SSO |
+| Protection | Vercel Authentication, **All Deployments** at project and team level (team default for new projects too; changing protection needs the Owner role); Password Protection off; no bypass secrets, shareable links, exceptions or OPTIONS bypass; protected sourcemaps on | Dashboard 2026-12-23 (project and team settings, External Access empty); unauthenticated `curl` 2026-12-23 on every address of the Preview and the stable Production deployment → 302 to Vercel SSO |
 | Paid extras | Password Protection, usage-based code/security reviews, paid integrations: all off; no extra seats | Reported by operator |
-| Environment variables | `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET` (Production and Preview; not secret). No Sanity token, no Resend key, `SITE_INDEXING` unset | Reported by operator |
-| Sanity CORS | `https://gom-nha-tran.vercel.app` (credentials) and `http://localhost:3100` | Reported by operator; hosted Studio login works |
-| Hosted Studio | `https://gom-nha-tran.vercel.app/studio`; six singletons matched local | Reported by operator |
+| Environment variables | `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET` (Production and Preview; not secret). No Sanity token, no Resend key, `SITE_INDEXING` unset | Dashboard 2026-12-23; client bundles contain no other values |
+| Production branch | `main`; Node.js Version setting 22.x | Dashboard 2026-12-23 |
+| Sanity CORS | `https://gom-nha-tran.vercel.app` (credentials) and `http://localhost:3100`. The temporary exact Preview origin for Gate 1 was removed after Gate 3 (2026-12-23) | sanity.io/manage 2026-12-23; the project has no API tokens |
+| Hosted Studio | `https://gom-nha-tran.vercel.app/studio` | Gate 3 and step 7, 2026-12-23 |
+| Spend | $10 budget on all metered resources, alerts at 50/75/100 %, projects paused at 100 % | Dashboard 2026-12-23; accepted by the operator |
 
 **First deployment.** Started manually from `feat/studio-foundation-staging` at `2eaf04b`
-(build 58 s). Vercel classified it as **Production** although Preview was selected, so the
-stable URL currently serves the feature-branch build, not `main`. It predates the Step 3
-code (indexing policy, Node pin) and does not count towards the cutover gates. Check that
-the project's Production Branch is `main` (Settings → Git) so the next Production
-deployment comes from `main` after the approved merge.
+(build 58 s). Vercel classified it as **Production** although Preview was selected; it
+predated the Step 3 code and did not count towards the cutover gates. Resolved: since the
+PR 2 merge the stable URL serves the Production deployment built from `main` (merge commit
+`bc9df8e`, verified in Gate 3).
 
 **Studio registration** with Sanity (listing the hosted Studio in sanity.io/manage) is
 deferred: authentication and content access work without it.
@@ -273,7 +389,8 @@ deferred: authentication and content access work without it.
 
 - **No secrets in Vercel for now.** The site reads published content from the public
   dataset without a token. `SANITY_API_READ_TOKEN` in `.env.local` is unused by the code
-  and is not added to Vercel. Server-only secrets (e.g. Resend in PR 8, a preview token in
+  and is not added to Vercel (the Sanity project has no API tokens, so the local value is
+  dead and can be removed). Server-only secrets (e.g. Resend in PR 8, a preview token in
   PR 6) are added as Sensitive variables, never with a `NEXT_PUBLIC_` prefix.
 - **CORS: exact origins only**, never wildcards such as `https://*.vercel.app` (with
   credentials, any site on that domain could make logged-in requests). A branch Preview
@@ -291,8 +408,9 @@ Node.js **22.x** everywhere: `package.json` `engines.node` (which Vercel uses, o
 the project setting) and `.nvmrc` (`nvm use` locally). `npm run build` first runs
 `scripts/check-node-version.mjs`, which prints the Node.js version and fails the build on
 any other major version, so a successful Vercel build proves it ran on 22.x (look for
-`Node.js v22…` at the start of the build log). Set the project's Node.js Version setting to
-22.x as well, so the two never disagree.
+`Node.js v22…` at the start of the build log). The project's Node.js Version setting is
+22.x as well (set 2026-12-23), so the two never disagree; Gate 1 and Gate 3 builds logged
+`Node.js v22.24.0 (required 22.x)`.
 
 ### Search indexing (`SITE_INDEXING`)
 
@@ -321,17 +439,28 @@ server.
 
 ### Spend management
 
-Target: $5 of additional metered usage (or the lowest amount Vercel allows), alerts on,
-and production deployments paused automatically at the limit. No extra seats or add-ons.
-Note that spend can exceed the limit slightly before pausing takes effect.
+In place (verified 2026-12-23): one $10 budget on all metered resources (the operator
+accepted $10 rather than the original $5 target), alerts at 50 %, 75 % and 100 %, and
+projects paused automatically at 100 %. No extra seats or add-ons; adding repository
+committers as paid members is off. Spend can exceed the limit slightly before pausing
+takes effect.
 
 ### Owner access
 
-The business owner joins the Vercel team as a free **Viewer** with her own Vercel
-account. During acceptance, confirm that the Viewer seat passes Vercel Authentication and
-can see the staging site and Studio page. Sanity editing access (Administrator on the Free
-plan, an accepted limitation) and owner onboarding wait until cutover steps 5–7 are
-verified. No paid seats.
+Owner onboarding is a **separate acceptance milestone**, not part of the cutover
+(`roadmap.md` → "Owner onboarding stage 1"). Current state (2026-12-23): invitations are
+pending and the owner has been asked not to accept until onboarding — Vercel team role
+**Billing** and Sanity role **Administrator** (Administrator is an accepted Free-plan
+limitation). No paid seats.
+
+Onboarding acceptance, before the owner edits:
+- [ ] The "Discard changes" safeguard for draft-only singletons is in place (required).
+- [ ] Her Vercel role is confirmed to pass Vercel Authentication on the stable deployment
+      (Billing is what was sent; switch to the free Viewer role if Billing does not), and
+      she can open the staging site and Studio with her own account.
+- [ ] Sanity login works on the hosted Studio; onboarding material covers Unpublish (in
+      the Published view), "Untitled" for unpublished singletons and the ~2 minute
+      propagation delay.
 
 ### Contact form on staging
 
@@ -352,7 +481,10 @@ optional, skipped on Vercel). Don't approve install scripts beyond these.
 
 ### Acceptance checklist (each gate in cutover step 5)
 
-Run on the branch Preview deployment, then again on the stable deployment from `main`:
+Run on the branch Preview deployment, then again on the stable deployment from `main`.
+Results for PR 2: all items passed on the Preview of `884c23b` (Gate 1) and on the stable
+deployment from `main` at `bc9df8e` (Gate 3), 2026-12-23, except the owner item, which
+moved to the onboarding milestone ("Owner access"). Keep the list for future cutovers.
 
 - [ ] Build log starts with `Node.js v22…`; build succeeds.
 - [ ] Logged out (fresh browser profile and `curl`): every path redirects to Vercel SSO,
@@ -369,7 +501,8 @@ Run on the branch Preview deployment, then again on the stable deployment from `
 - [ ] Studio (stable URL): login works; Vietnamese titles and structure; no Comments
       button; Create menu offers only Collection and Product; singletons have no
       Duplicate/Delete.
-- [ ] Owner's Viewer account can pass Vercel Authentication (stable deployment).
+- [ ] Owner's account can pass Vercel Authentication (stable deployment) — now an
+      onboarding acceptance item.
 - [ ] Spend management: limit, alerts and pause confirmed in the dashboard.
 - [ ] Team-level and project-level protection both show All Deployments, with no bypasses.
 
@@ -400,7 +533,8 @@ editorial freeze).** The approved public business contact details (`info@gomnhat
 
 1. Pre-check: both documents at the revisions above with the reviewed values (compared by
    hash), no drafts, versions or references.
-2. Backup `production-2026-12-22-pre-privacy.tar.gz`, verified (see "Backups").
+2. Backup `production-2026-12-22-pre-privacy.tar.gz`, verified (see "Backups"; disposed
+   2026-12-23).
 3. Dry run, then one transaction (`pAnNBUwg6fxVQ7jmzBtXWh`, 04:36 UTC on 2026-12-23) that
    `set` only `email` and `phone` on both published documents, each guarded by
    `ifRevisionId` on its reviewed revision. No publish, unpublish, delete or draft; no
@@ -420,8 +554,8 @@ editorial freeze).** The approved public business contact details (`info@gomnhat
 
 **What remains outside our control.** The legacy document was public for months, so the
 old values may already be cached or copied elsewhere. They still exist in Sanity's
-document history (project members only) and in the local backups taken before
-2026-12-22, all of which are gitignored and never shared.
+document history (project members only). The local backups that contained them were
+disposed on 2026-12-23 ("Backups"); the remaining backups are verified free of them.
 
 **Rules from now on.** The contact page shows business contact details only; never publish
 personal contact details. The contact form's recipient will come from a server-side
