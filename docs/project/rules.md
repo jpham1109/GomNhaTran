@@ -175,6 +175,36 @@ Examples: `feat/contact-page`, `fix/metadata-fallbacks`, `design/site-foundation
 
 ---
 
+## Pre-merge Verification
+
+Before a pull request is merged into `main`, the maintainer reproduces its checks locally,
+independently of results reported by Claude, a reviewer or a tool. Automated results count
+only once they have been reproduced. Run from the repository root:
+
+| Step | Command | What it proves |
+| ---- | ------- | -------------- |
+| 1 | `nvm use` | Runs the Node.js version in `.nvmrc` (must match `engines.node` in `package.json`; `npm run build` refuses any other major version) |
+| 2 | `npm ci` | Clean, deterministic install exactly from `package-lock.json`. Use it when a clean dependency installation is required: after dependency or lockfile changes, after switching Node.js versions, or when `node_modules` is in doubt. Unlike `npm install`, it never changes the lockfile |
+| 3 | `npm test` | Regression tests: behaviour of the policies, queries, Studio guards and migration tooling |
+| 4 | `npx tsc --noEmit` | Type correctness across the whole project, including files no test imports |
+| 5 | `npm run build` | The production build compiles, prerenders and type-checks as it will on Vercel |
+
+The checks are complementary, not interchangeable: passing tests do not prove the project
+type-checks or builds, and a successful build does not exercise the tests.
+
+Build environment: `.env.local` with `NEXT_PUBLIC_SANITY_PROJECT_ID` and
+`NEXT_PUBLIC_SANITY_DATASET` only. No token is needed, and `SITE_INDEXING` stays unset
+(noindex by default; `docs/project/hosting.md` → "Search indexing"). Prerendering reads
+published content from the dataset; it never writes. While the dev server is running,
+build in a separate worktree so `.next` is not shared.
+
+Report results as counted (tests passed, failed and skipped, plus duration). Test counts
+change as tests are added or removed; compare against the pull request, not a fixed number.
+Continuous Integration will automate these checks (`roadmap.md` → "Continuous Integration");
+it does not replace the maintainer's review.
+
+---
+
 ## Review Screenshots
 
 - Copy browser-tool screenshots into `review-screenshots/<branch-name>/`, with `/` in the

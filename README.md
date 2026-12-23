@@ -209,9 +209,13 @@ Editors can manage:
 
 ## Running Locally
 
-Install dependencies
+Use the Node.js version in `.nvmrc`
 
-`npm install`
+`nvm use`
+
+Install dependencies (clean install from the lockfile)
+
+`npm ci`
 
 Create environment file
 
@@ -238,6 +242,9 @@ Open
 Studio
 
 `http://localhost:3100/studio`
+
+Before merging, run the pre-merge verification (`npm test`, `npx tsc --noEmit`,
+`npm run build`): see `docs/project/rules.md` → "Pre-merge Verification".
 
 
 ## Roadmap

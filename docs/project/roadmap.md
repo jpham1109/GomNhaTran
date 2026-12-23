@@ -26,11 +26,37 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 | — | **Owner onboarding stage 2** — preview drafts on staging | ⬜ |
 | 7 | Shared Footer (needs visual approval) | ⬜ |
 | 8 | Stores & Contact + contact form delivery | ⬜ |
+| — | **Continuous Integration** — GitHub Actions verification on pull requests (separate engineering task, see below) | ⬜ |
 | 9 | Launch-readiness review | ⬜ |
+
+Verification record: PR 2 (HEAD `884c23b`), independent maintainer verification on
+2026-12-23 (`rules.md` → "Pre-merge Verification"): `npm test` 86 passed, 0 failed,
+0 skipped, 6.48 s. A point-in-time record, not a fixed expectation: counts change as tests
+are added.
 
 Immediate goal: PRs 1–4, so the business owner can start entering real Homepage and Store content.
 Deferred: merchandise taxonomy, variations/SKUs, inventory, collection relationship
 migrations, merchandise-dependent Homepage sections, full Collection and Product pages.
+
+### Continuous Integration (engineering milestone, before public launch)
+
+A separate engineering task, not part of a feature PR: a GitHub Actions workflow that runs
+the pre-merge verification (`rules.md` → "Pre-merge Verification") on every pull request.
+
+- ⬜ Reproducible Node.js environment, taken from `.nvmrc` and consistent with
+  `engines.node` in `package.json`
+- ⬜ Deterministic dependency installation with `npm ci` (lockfile only)
+- ⬜ Regression tests (`npm test`), TypeScript check (`npx tsc --noEmit`) and production build
+  (`npm run build`) on pull requests
+- ⬜ Secure environment handling: only the public `NEXT_PUBLIC_SANITY_*` values the build
+  needs; no tokens, API keys or production credentials it does not need; `SITE_INDEXING`
+  unset
+- ⬜ Required passing status checks before merging into `main` (branch protection)
+- ⬜ Verification only: the workflow never writes to the CMS dataset and never deploys
+  (Vercel deployments stay with the Vercel Git integration)
+- ⬜ Add a lint step once ESLint exists (see "Design System" list)
+
+Maintainer reproduction of results stays part of the merge process.
 
 ---
 
