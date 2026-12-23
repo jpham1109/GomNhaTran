@@ -17,6 +17,7 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 | - | -- | ------ |
 | 1 | Link safety (homepage fallback, navigation policy) + responsive refinements | ✅ |
 | 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging | 🔄 |
+| — | **Privacy remediation** — personal contact details in published contact pages replaced with business details (2026-12-22; `docs/project/hosting.md` → "Dataset privacy") | ✅ |
 | 3 | Shared Store documents + business contact details | ⬜ |
 | 4 | Homepage content model | ⬜ |
 | — | **Owner onboarding stage 1** — edit Homepage and Store drafts | ⬜ |
@@ -59,6 +60,33 @@ a complete, polished brand site ready for public launch.
   — required for inquiry form to deliver emails in production
 - ⬜ Set `RESEND_FROM_ADDRESS` in `.env.local` and Vercel environment variables
   — must be a verified sending address on a confirmed Resend domain; noted with TODO in `app/(site)/contact/actions.ts`
+- ⬜ Contact action constructs `new Resend()` at module scope, which throws when
+  `RESEND_API_KEY` is unset; submissions then fail with an unhandled error instead of the
+  friendly message (fails closed, no email sent). Fix with the PR 8 delivery work.
+
+### Studio refinements (observed 2026-12-17, PR 2 verification; deferred)
+
+Recorded during the post-migration Studio checks. Not in PR 2 scope; schedule before or
+with owner onboarding.
+
+- ⬜ **Unpublish discoverability** — in Sanity 5 the Unpublish action appears only in the
+  Published view (Published chip or perspective), not in the default Drafts view. Cover it
+  in owner onboarding material; consider a custom placement if the owner finds it confusing.
+- ⬜ **Validation errors on migrated content** — Homepage, Navigation and About drafts carry
+  pre-existing validation errors (copied unchanged), so Publish is disabled for them. Resolve
+  in the Homepage/Store content PRs before owner onboarding.
+- ✅ **Document titles showed raw data** (e.g. "mainNav: [{link: …}]") — fixed in PR 2:
+  all six singletons use fixed Vietnamese preview titles (`SINGLETON_TITLES`).
+- ✅ **Comments disabled** in PR 2 (paid Sanity feature, not needed).
+- ⬜ **Vietnamese field labels, descriptions, placeholders and editable starter content** —
+  with the Store and Homepage content models (PRs 3–4), before owner onboarding.
+- ⬜ **Tasks** ("Create new task" in the document menu) are still enabled; decide whether
+  to hide them with the PR 3–4 Studio work.
+- ⬜ **"Paste document" on singletons** — the header menu can overwrite a singleton's content
+  with a copied document (History can restore it). Decide whether to hide it for singletons.
+- ⬜ **Contact Email field description** — says form submissions go to this address, which
+  conflicts with the decision to keep the form recipient in a server-side environment
+  variable (PR 8).
 
 ### Design System (Pre-Launch)
 
