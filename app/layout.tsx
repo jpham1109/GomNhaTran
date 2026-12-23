@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Playfair_Display, Be_Vietnam_Pro } from 'next/font/google'
+import { siteRobots } from '@/lib/site/indexing'
 import './globals.css'
 
 // Fonts are loaded via next/font for automatic optimization and self-hosting.
@@ -20,7 +21,9 @@ const beVietnamPro = Be_Vietnam_Pro({
 })
 
 // Default metadata — individual pages override via their own generateMetadata.
-export const metadata: Metadata = { title: 'Gốm Nhà Trần' }
+// `robots` follows the fail-closed SITE_INDEXING policy (lib/site/indexing.ts);
+// pages must not set their own `robots`, or they would bypass it.
+export const metadata: Metadata = { title: 'Gốm Nhà Trần', robots: siteRobots() }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // TODO: Phase 3 — replace hardcoded lang="en" with a dynamically resolved

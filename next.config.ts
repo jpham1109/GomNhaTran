@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { robotsHeaders } from './lib/site/indexing'
 
 // Disable SVGR's internal SVGO pass globally. The logo variants exported by
 // scripts/optimize-logo.mjs rely on Inkscape's translate(-8080) origin offset,
@@ -9,6 +10,10 @@ import type { NextConfig } from 'next'
 const svgrOptions = { svgo: false }
 
 const nextConfig: NextConfig = {
+  // X-Robots-Tag: noindex on every response unless SITE_INDEXING is exactly
+  // "true", and on /studio always (lib/site/indexing.ts). Read at build time.
+  headers: async () => robotsHeaders(),
+
   images: {
     remotePatterns: [{ protocol: 'https', hostname: 'cdn.sanity.io' }],
   },
