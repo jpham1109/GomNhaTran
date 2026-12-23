@@ -95,8 +95,19 @@ deleted from the archive's ID set unless they are in the archive.
      every reference resolves (no `MISSING` entries in "All references").
    - For documents that should be back to their backed-up state, compare content with
      the archive: export again and compare each document's content without system
-     fields (`_rev`, `_createdAt`, `_updatedAt`), e.g. with the `contentHash` helper in
-     `scripts/sanity/singletonMigration.ts`.
+     fields (`_rev`, `_createdAt`, `_updatedAt`, and `_system`), e.g. with the
+     `contentHash` helper in `scripts/sanity/singletonMigration.ts`. **Until the
+     `_system` refinement lands** (`roadmap.md` → "Tooling refinements"), that helper
+     counts `_system` as content: documents last published from the Studio carry
+     `_system.base`, so a restored document can hash differently with identical content.
+     Remove `_system` from both sides before hashing, or compare field by field; treat a
+     difference only in `_system` as a match and any other difference as a mismatch.
+   - **Normalize image references first.** Exports replace each image reference with an
+     `_sanityAsset` placeholder (`image@file://./images/<sha1>-<w>x<h>.<ext>`), while the
+     live dataset holds `asset._ref` (`image-<sha1>-<w>x<h>-<ext>`). Compare both sides in
+     the same form, e.g. by comparing two exports, or by mapping placeholders and
+     references to their SHA-1. The SHA-1 also verifies the archived image file itself
+     (it equals the file's SHA-1 and the live asset's `sha1hash`).
    - Asset references resolve and images render in the Studio.
    - The site and Studio show the expected pages (allow for cache propagation, below).
 
@@ -155,16 +166,22 @@ Status:
 remains the record of the migration: the `contactPage` copy was created at revision
 `IiXVqei5DwAI6fIyN6bO4Q` from legacy `e50979a7-9610-49d3-9de8-baba4500db29` at revision
 `rddFxC9weyoCmioSep8fH7`. Both documents were then changed intentionally by the approved
-privacy remediation and are now at revision `pAnNBUwg6fxVQ7jmzBtXWh`, still with identical
-content (the dry run reports the contact page as "already copied"). The post-remediation
-dry run fingerprint `5858ef0c9ee2d966` only describes that state; it authorises nothing.
+privacy remediation (2026-12-22), after which both were at revision
+`pAnNBUwg6fxVQ7jmzBtXWh` with identical content (the dry run then reported the contact page
+as "already copied"). The post-remediation dry run fingerprint `5858ef0c9ee2d966` described
+only that state and authorised nothing. That state no longer exists: the legacy document
+was deleted (2026-12-23, "Legacy deletion record") and `contactPage` was republished during
+step 7; the current state is recorded in "Lifecycle verification record" and the
+post-cutover backup ("Backups").
 
 The editorial freeze lasts from the final dry run (step 4) through cutover verification
-(step 5) and privacy remediation, legacy reconciliation and deletion (step 6); it ends when
-step 7 begins, because lifecycle verification is itself a controlled edit. During steps
-5–6 the only permitted writes are individually approved ones (privacy remediation,
-reference reassignments, legacy deletion). Owner onboarding starts only after steps 5–7
-are verified. (Completed: steps 5–7 verified and the freeze ended on 2026-12-23.)
+(step 5), privacy remediation, legacy reconciliation and deletion (step 6), and lifecycle
+verification (step 7); it ends only when step 7 has been accepted and a sanitized
+post-cutover backup has been verified. During steps 5–7 the only permitted writes are
+individually approved ones (privacy remediation, reference reassignments, legacy deletion,
+and the step 7 lifecycle test, an approved exception limited to the documents it names).
+Owner onboarding starts only after steps 5–7 are verified. (Completed: the freeze ended on
+2026-12-23.)
 
 The migration never creates `siteSettings` or `collectionsPage` (no source documents):
 open them in the Studio and the first edit creates the canonical draft.
@@ -176,10 +193,11 @@ unpublished.
 ### Editorial freeze
 
 Nobody edits, publishes or unpublishes in the Studio, and no other script or import runs
-against the dataset, from the final dry run until the cutover deploy is verified and the
-legacy documents are reconciled and deleted (steps 4–6). During steps 5–6 the only
-permitted writes are individually approved ones: privacy remediation, reference
-reassignments and the legacy deletion. The project currently has one member, so the freeze means the operator alone works in the
+against the dataset, from the final dry run until step 7 is accepted and the sanitized
+post-cutover backup is verified (steps 4–7). During steps 5–7 the only permitted writes
+are individually approved ones: privacy remediation, reference reassignments, the legacy
+deletion, and the step 7 lifecycle test as an approved exception (limited to the documents
+it names, restored afterwards). The project currently has one member, so the freeze means the operator alone works in the
 dataset; with more editors, tell them before starting and after finishing. `--apply`
 refuses to run without `--freeze-confirmed`.
 
