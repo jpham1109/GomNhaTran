@@ -20,6 +20,12 @@ import featuredProductsSection from './objects/sections/featuredProductsSection'
 import storySection from './objects/sections/storySection'
 import processSection from './objects/sections/processSection'
 
+// ── Store objects ────────────────────────────────────────────────────────────
+import openingInterval from './objects/store/openingInterval'
+import dayHours from './objects/store/dayHours'
+import openingHours from './objects/store/openingHours'
+import storeNotice from './objects/store/storeNotice'
+
 // ── Documents ────────────────────────────────────────────────────────────────
 import siteSettings from './documents/siteSettings'
 import navigation from './documents/navigation'
@@ -29,6 +35,7 @@ import collection from './documents/collection'
 import collectionsPage from './documents/collectionsPage'
 import aboutPage from './documents/aboutPage'
 import contactPage from './documents/contactPage'
+import store from './documents/store'
 
 export const schemaTypes = [
   // Primitives
@@ -48,6 +55,11 @@ export const schemaTypes = [
   featuredProductsSection,
   storySection,
   processSection,
+  // Store objects (interval → day → week)
+  openingInterval,
+  dayHours,
+  openingHours,
+  storeNotice,
   // Documents
   siteSettings,
   navigation,
@@ -57,4 +69,5 @@ export const schemaTypes = [
   collectionsPage,
   aboutPage,
   contactPage,
+  store,
 ]

@@ -47,7 +47,7 @@ export const SINGLETON_TITLES: { readonly [T in SingletonType]: string } = {
   homePage: 'Trang chủ',
   collectionsPage: 'Trang Bộ sưu tập',
   aboutPage: 'Câu chuyện của chúng tôi',
-  contactPage: 'Cửa hàng & Liên hệ',
+  contactPage: 'Trang Cửa hàng & Liên hệ',
 }
 
 export function isSingletonType(type: string | undefined): type is SingletonType {

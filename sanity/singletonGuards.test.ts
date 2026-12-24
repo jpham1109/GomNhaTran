@@ -12,12 +12,12 @@ const defaults = ['publish', 'unpublish', 'discardChanges', 'duplicate', 'delete
 const names = (actions: DocumentActionComponent[]) => actions.map((a) => a.action)
 const resolveOptions = newDocumentOptions as unknown as (prev: TemplateItem[], ctx: unknown) => TemplateItem[]
 
-const all = [...SINGLETON_TYPES, 'collection', 'product'].map(option)
+const all = [...SINGLETON_TYPES, 'collection', 'product', 'store'].map(option)
 
 for (const type of ['global', 'structure', 'document'] as const) {
-  test(`creation options (${type} context) exclude every singleton, keep collection and product`, () => {
+  test(`creation options (${type} context) exclude every singleton, keep collection, product and store`, () => {
     const result = resolveOptions(all, { creationContext: { type } })
-    assert.deepEqual(result.map((o) => o.templateId), ['collection', 'product'])
+    assert.deepEqual(result.map((o) => o.templateId), ['collection', 'product', 'store'])
   })
 }
 
@@ -31,6 +31,10 @@ test('collections and products keep every action', () => {
   for (const schemaType of ['collection', 'product']) {
     assert.deepEqual(names(documentActions(defaults, { schemaType })), names(defaults))
   }
+})
+
+test('stores keep publish, unpublish, discard and restore; lose duplicate and delete', () => {
+  assert.deepEqual(names(documentActions(defaults, { schemaType: 'store' })), ['publish', 'unpublish', 'discardChanges', 'restore'])
 })
 
 test('custom actions without an action name are kept', () => {

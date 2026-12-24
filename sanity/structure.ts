@@ -13,6 +13,11 @@
 import type { StructureBuilder, StructureResolver } from 'sanity/structure'
 import { SINGLETON_IDS, SINGLETON_TITLES, type SingletonType } from '../lib/sanity/singletons'
 
+const STORE_ORDERING = [
+  { field: 'displayOrder', direction: 'asc' as const },
+  { field: 'name', direction: 'asc' as const },
+]
+
 function singleton(S: StructureBuilder, type: SingletonType) {
   const title = SINGLETON_TITLES[type]
   return S.listItem()
@@ -27,7 +32,38 @@ export const structure: StructureResolver = (S) =>
     .title('Nội dung')
     .items([
       singleton(S, 'homePage'),
-      singleton(S, 'contactPage'),
+      S.listItem()
+        .id('stores-and-contact')
+        .title('Cửa hàng & Liên hệ')
+        .child(
+          S.list()
+            .id('stores-and-contact')
+            .title('Cửa hàng & Liên hệ')
+            .items([
+              singleton(S, 'contactPage'),
+              S.divider(),
+              S.listItem()
+                .id('stores')
+                .title('Tất cả địa điểm')
+                .schemaType('store')
+                .child(S.documentTypeList('store').title('Tất cả địa điểm').defaultOrdering(STORE_ORDERING)),
+              S.listItem()
+                .id('stores-listed')
+                .title('Đủ điều kiện hiển thị trên website')
+                .schemaType('store')
+                .child(
+                  S.documentList()
+                    .id('stores-listed')
+                    .title('Đủ điều kiện hiển thị trên website')
+                    .schemaType('store')
+                    // Eligibility only, not actual display: the site shows these only once
+                    // LOCATIONS_SOURCE is 'stores' (lib/contact/contentSources.ts), and only
+                    // their published versions. Same rules as lib/stores/stores.ts.
+                    .filter('_type == "store" && websiteVisible == true && ownerConfirmed == true && defined(slug.current)')
+                    .defaultOrdering(STORE_ORDERING),
+                ),
+            ]),
+        ),
       S.divider(),
       singleton(S, 'navigation'),
       singleton(S, 'siteSettings'),
