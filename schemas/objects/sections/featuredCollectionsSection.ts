@@ -1,5 +1,8 @@
 import { defineType, defineField } from 'sanity'
 
+// Inactive legacy section: hidden on the Homepage until merchandise returns.
+// Stored values are kept; no validation rules, so they can never block
+// publishing (sanity/validationPaths.ts → INACTIVE_LEGACY_FIELDS).
 export default defineType({
   name: 'featuredCollectionsSection',
   title: 'Featured Collections Section',
@@ -9,14 +12,14 @@ export default defineType({
       name: 'headline',
       title: 'Section Headline',
       type: 'string',
-      validation: Rule => Rule.required().max(60),
     }),
     defineField({
       name: 'collections',
       title: 'Collections',
       type: 'array',
-      of: [{ type: 'reference', to: [{ type: 'collection' }] }],
-      validation: Rule => Rule.required().min(1).max(3),
+      // weak: Sanity's built-in reference check is skipped, so a stored reference
+      // to an unpublished document cannot block publishing either.
+      of: [{ type: 'reference', to: [{ type: 'collection' }], weak: true }],
       description: '1–3 collections. The grid layout is designed for this range.',
     }),
   ],

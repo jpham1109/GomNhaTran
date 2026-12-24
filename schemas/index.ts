@@ -19,6 +19,9 @@ import featuredCollectionsSection from './objects/sections/featuredCollectionsSe
 import featuredProductsSection from './objects/sections/featuredProductsSection'
 import storySection from './objects/sections/storySection'
 import processSection from './objects/sections/processSection'
+import homeCraftSection from './objects/sections/home/homeCraftSection'
+import homeBrandStatement from './objects/sections/home/homeBrandStatement'
+import homeStoresSection from './objects/sections/home/homeStoresSection'
 
 // ── Store objects ────────────────────────────────────────────────────────────
 import openingInterval from './objects/store/openingInterval'
@@ -55,6 +58,9 @@ export const schemaTypes = [
   featuredProductsSection,
   storySection,
   processSection,
+  homeCraftSection,
+  homeBrandStatement,
+  homeStoresSection,
   // Store objects (interval → day → week)
   openingInterval,
   dayHours,

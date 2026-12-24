@@ -6,7 +6,7 @@
     "start": "next start",
     "test:navigation": "node --import tsx --test lib/links/navigationPolicy.test.ts",
     "test:migration": "node --import tsx --test scripts/sanity/singletonMigration.test.ts",
-    "test": "node --import tsx --test lib/links/navigationPolicy.test.ts lib/site/indexing.test.ts lib/sanity/singletonQueries.test.ts sanity/singletonGuards.test.ts sanity/singletonPreviews.test.ts sanity/storeSchema.test.ts lib/stores/openingHours.test.ts lib/stores/stores.test.ts lib/sanity/storeQueries.test.ts lib/contact/businessContact.test.ts lib/contact/locations.test.ts scripts/sanity/singletonMigration.test.ts lib/links/cta.test.ts sanity/ctaValidation.test.ts sanity/imageValidation.test.ts lib/home/sections.test.ts",
+    "test": "node --import tsx --test lib/links/navigationPolicy.test.ts lib/site/indexing.test.ts lib/sanity/singletonQueries.test.ts sanity/singletonGuards.test.ts sanity/singletonPreviews.test.ts sanity/storeSchema.test.ts lib/stores/openingHours.test.ts lib/stores/stores.test.ts lib/sanity/storeQueries.test.ts lib/contact/businessContact.test.ts lib/contact/locations.test.ts scripts/sanity/singletonMigration.test.ts lib/links/cta.test.ts sanity/ctaValidation.test.ts sanity/imageValidation.test.ts lib/home/sections.test.ts sanity/homeSchema.test.ts lib/home/homepageSource.test.ts",
     "sanity:inspect": "sanity exec scripts/sanity/inspect-dataset.ts --with-user-token",
     "sanity:migrate-singletons": "sanity exec scripts/sanity/migrate-singleton-ids.ts --with-user-token --"
   },
