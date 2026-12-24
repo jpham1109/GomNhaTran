@@ -10,7 +10,7 @@ The site uses the Next.js App Router under `app/(site)/`.
 
 | Route                 | File                                  |
 | --------------------- | ------------------------------------- |
-| `/`                   | `app/(site)/page.tsx`                 |
+| `/`                   | `app/(site)/page.tsx` (renders its fallback until the Homepage cutover: `HOMEPAGE_SOURCE` in `lib/home/homepageSource.ts`) |
 | `/about`              | `app/(site)/about/page.tsx` (current, live). Approved future canonical route: `/our-story`, with a permanent redirect from `/about`; not yet implemented. `aboutPage` document type kept |
 | `/collections`        | `app/(site)/collections/page.tsx`     |
 | `/collections/[slug]` | `app/(site)/collections/[slug]/page.tsx` |
@@ -203,6 +203,50 @@ Sanity.
 
 ---
 
+## Homepage content model (PR 4)
+
+`homePage` (canonical singleton) follows the v0 Homepage, in reading order: **Phần mở đầu**
+(`hero`), **Câu chuyện** (`aboutTeaser`, the v0 story teaser; name kept, no migration),
+**Quy trình làm gốm** (`craftProcess`), **Thông điệp** (`brandStatement`), **Cửa hàng**
+(`storesSection`) and **SEO**. No page builder: fixed slots only.
+
+- **Section states** (`lib/home/sections.ts`, shared by Studio validation and PR 5
+  rendering; accepts raw Studio and GROQ-projected shapes): *absent* (nothing meaningful:
+  blank text, empty lists, images without an upload, an untouched CTA), *incomplete*
+  (started but missing its minimum: a Studio **warning**, not rendered), *invalid* (too
+  long, an uploaded image without alt text, a partial CTA, more than 8 stages: field
+  **errors**), *complete* (rendered). Minimum content: hero — headline and image (the only
+  required section; drafts save without the image); story — headline, body (paragraphs
+  separated by blank lines, ≤ 600) and image; craft — title and 2–8 stages, each with a
+  title (text and image optional); brand statement — quote; stores — title (rendering also
+  needs at least one eligible store). Nested fields of optional sections carry no
+  "required" rules, so an unfinished stage cannot block publishing.
+- **Images** (`sanity/imageValidation.ts`): alt text is required once an image is
+  uploaded. On the Homepage an image slot without an upload counts as empty; other
+  documents keep the previous rules. Hotspot stays on every image.
+- **CTAs** (`lib/links/cta.ts`, `sanity/ctaValidation.ts`, shared `cta`/`link`): a CTA with
+  neither label nor destination is absent (including the Studio's default
+  `linkType: internal`); a partial CTA is an error naming what is missing; only the active
+  link type's destination counts (stale values never satisfy it). Navigation links stay
+  strict. A complete CTA to a destination the navigation policy will not link to yet
+  (About, collections, products, our own domain as an external URL) gets a warning; PR 5
+  renders CTAs only through that policy.
+- **Inactive legacy fields:** `featuredCollections`, `featuredProducts` and the story CTA
+  (`aboutTeaser.cta`, Our Story deferred) are hidden and read-only, values kept, with no
+  rules and weak references, so neither our rules nor Sanity's built-in checks block
+  publishing. Hidden fields are **not** a runtime safeguard: the legacy route still reads
+  them, which is why the rendering switch below exists.
+- **Shared data:** the Homepage holds no store data. Store names, addresses, hours, notices
+  and contact details come from `getStores()`; store-kind labels, the contact link label
+  and destination (`storeLinkTargets()`/`storeHref()`) are application-controlled. No
+  bilingual fields before the localization decision.
+- **Rendering switch:** `HOMEPAGE_SOURCE` (`lib/home/homepageSource.ts`) is `'fallback'`:
+  the route and its metadata never read the `homePage` document, so publishing it changes
+  nothing. PR 5 switches it to `'homePage'` with the new rendering, as a reviewed cutover
+  (a test pins the current value).
+
+---
+
 ## Email — Inquiry Form
 
 The Contact page inquiry form submits via a Next.js Server Action.
@@ -264,3 +308,16 @@ Schema registration order in `schemas/index.ts`:
 4. Documents
 
 Pages have defined section slots. Editors do not assemble pages freely.
+
+Shared objects (`cta`, `link`, `imageWithAlt`, `seo`, `hero`) have Vietnamese labels; their
+rules are context-aware where noted in "Homepage content model" and unchanged for other
+consumers (tests in `sanity/homeSchema.test.ts` and `sanity/imageValidation.test.ts`).
+
+**Studio safeguards** (`sanity/singletonGuards.ts`, `sanity/studioOptions.ts`):
+singletons have no Duplicate or Delete; "Discard changes" on a singleton is disabled unless
+a published version is known to exist (fails closed while loading), since for a draft-only
+singleton it would delete the only copy. Releases and Scheduled drafts are off: they
+install the Releases tool, which enables a second discard entry point (the Draft chip's
+context menu) that bypasses document actions. Stores keep Sanity's ordinary discard. Both
+depend on Sanity 5.12 internals: repeat the browser acceptance checks
+(`hosting.md` → "Owner access") after every Sanity upgrade.

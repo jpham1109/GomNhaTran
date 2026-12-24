@@ -1,7 +1,10 @@
 # Hosting and dataset operations runbook
 
-> Sanity project `lbkb7v6e`, dataset `production` (the only dataset; **public**: published
-> documents can be read by anyone through the API, drafts cannot). Commands run from the
+> Sanity project `lbkb7v6e`, dataset `production` (**public**: published documents can be
+> read by anyone through the API, drafts cannot). A second dataset, `development` (public,
+> empty), exists; it was used only for the PR 4 write-based Studio verification on
+> 2026-12-24 with synthetic content, which was deleted afterwards. The Free plan allows two
+> datasets. Commands run from the
 > repository root; `sanity.cli.ts` reads the project and dataset from `.env.local`.
 
 Status (2026-12-23): **PR 2 cutover complete.** Singleton migration (2026-12-17), privacy
@@ -204,10 +207,10 @@ refuses to run without `--freeze-confirmed`.
 **Completed.** The PR 2 freeze ran from the final dry run on 2026-12-17 until
 2026-12-23, when step 7 was accepted and the sanitized post-cutover backup was verified.
 Approved writes during it: the migration copy, the privacy remediation, the legacy
-deletion and the step 7 lifecycle test. Normal editing may resume, with one standing rule
-until the safeguard exists: do not use "Discard changes" on the draft-only singletons
-(Homepage, Navigation, Our Story), because it deletes their only copy (`roadmap.md` →
-Studio refinements).
+deletion and the step 7 lifecycle test. Normal editing may resume. The former standing rule (do not use "Discard changes" on
+the draft-only singletons, because it deleted their only copy) was **retired on
+2026-12-24**, when the PR 4 safeguard passed acceptance ("Owner access"). It applies again
+if the safeguard is ever removed, or until the checks are repeated after a Sanity upgrade.
 
 ### What the fingerprint authorises
 
@@ -454,15 +457,51 @@ pending and the owner has been asked not to accept until onboarding — Vercel t
 limitation). No paid seats.
 
 Onboarding acceptance, before the owner edits:
-- [ ] The "Discard changes" safeguard for draft-only singletons is in place (required).
+- [x] The "Discard changes" safeguard for draft-only singletons is in place (required).
+      Implemented in PR 4 (`sanity/singletonGuards.ts`, `sanity/studioOptions.ts`).
+      **Accepted 2026-12-24** against Sanity 5.12.0 (repeat after every Sanity upgrade):
+      read-only checks 1–3 below on the production dataset, and the write-based lifecycle
+      in the `development` dataset with synthetic content (since deleted): draft-only
+      Homepage → Discard disabled with the Vietnamese explanation; published with a later
+      draft edit → Discard enabled, and discarding left the published version intact (same
+      revision); after Unpublish → Discard disabled again; neither header chip (Draft or
+      Published) opened a menu at any stage. Checks:
+      1. Homepage, Navigation and Our Story (draft-only): the footer's "Discard changes"
+         is disabled, with the Vietnamese explanation as its tooltip.
+      2. Right-clicking the "Draft" chip in the document header opens no menu, and the
+         Releases tool is absent from the top bar.
+      3. Contact (published, no draft): Discard is unavailable as before ("no changes").
+      4. A Store draft keeps Sanity's ordinary Discard (verified in `development`: enabled,
+         and discarding an unpublished Store draft deleted it after Sanity's usual
+         confirmation).
 - [ ] Her Vercel role is confirmed to pass Vercel Authentication on the stable deployment
       (Billing is what was sent; switch to the free Viewer role if Billing does not), and
       she can open the staging site and Studio with her own account.
 - [ ] Sanity login works on the hosted Studio; onboarding material covers Unpublish (in
       the Published view), "Untitled" for unpublished singletons and the ~2 minute
       propagation delay.
-- [ ] The Store form has been verified interactively (PR 3 could not do this without a
-      dataset write; a test store needs its own approval, or a separate test dataset):
+- [x] The Homepage form has been reviewed in the Studio (2026-12-24; read-only on
+      production, write-based in `development`): a draft without a hero image saves but
+      the image is a blocking error; an uploaded image without alt text is a blocking
+      error; a valid hero with an incomplete optional section shows only a warning and
+      publishes; hidden legacy values (a partial story CTA, weak references to deleted
+      documents) cause no errors and survive Publish and Unpublish unchanged. Checked: Vietnamese groups and labels in
+      page order, hidden merchandise fields and story CTA absent, optional sections
+      showing warnings (not errors) while incomplete, Publish enabled for the current
+      draft (not clicked), and image hotspot available. Onboarding material explains
+      that publishing the Homepage does not change the site until PR 5
+      (`HOMEPAGE_SOURCE`).
+- [x] The Store form has been verified interactively (**PR 3 verification**, done
+      2026-12-24 in `development` with synthetic content, since deleted). Results: initial
+      values hidden, unconfirmed, private, hours unconfirmed, order 10 (first store); slug
+      "Bát Tràng Đông ví dụ TEST" → `bat-trang-dong-vi-du-test`; blocking errors for owner
+      confirmation, an address or directions link on a private location, confirmed hours
+      with undetermined days (missing days listed), a closing time before the opening
+      time, `24:00` as an opening time, and a notice ending before it starts; Sanity's
+      built-in "Slug is already in use" for a duplicate slug; no Delete or Duplicate;
+      ordinary Discard. **"Đủ điều kiện hiển thị trên website" does list unpublished
+      drafts** that meet the rules (the site never shows them). Two built-in messages are
+      English (duplicate slug; `24:00` not an allowed opening time). Checked:
       safe initial values (hidden, unconfirmed, private, unconfirmed hours, order after
       existing stores); Vietnamese slug generation (e.g. "Bát Tràng" → `bat-trang`) and
       the duplicate slug error (Sanity's built-in uniqueness check, which applies

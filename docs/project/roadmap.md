@@ -19,9 +19,9 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 | 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging — merged (#14) and cutover complete 2026-12-23 (`docs/project/hosting.md`) | ✅ |
 | — | **Privacy remediation** — personal contact details in published contact pages replaced with business details (2026-12-22; `docs/project/hosting.md` → "Dataset privacy") | ✅ |
 | 3 | Shared Store documents + business contact details — content model and data foundation, merged (#16); Contact page still renders its legacy sources until the explicit cutovers (`architecture.md` → "Stores and business contact") | ✅ |
-| 4 | Homepage content model | ⬜ |
-| — | **Owner onboarding stage 1** — edit Homepage and Store drafts. Separate acceptance milestone; requires the "Discard changes" safeguard, her own-account authentication test, interactive Store form verification and the invitation roles settled first (`hosting.md` → "Owner access") | ⬜ |
-| 5 | Homepage on real CMS data | ⬜ |
+| 4 | Homepage content model — v0 sections in the Studio, optional sections warn instead of blocking, legacy fields hidden, Homepage rendering switch kept on the fallback, "Discard changes" safeguard (`architecture.md` → "Homepage content model") | 🔄 |
+| — | **Owner onboarding stage 1** — edit Homepage and Store drafts. Separate acceptance milestone; requires the "Discard changes" safeguard (✅ accepted 2026-12-24), interactive Store form verification (✅ 2026-12-24), her own-account authentication test, the Navigation label error fixed and the invitation roles settled first (`hosting.md` → "Owner access") | ⬜ |
+| 5 | Homepage on real CMS data — includes the reviewed `HOMEPAGE_SOURCE` cutover (`lib/home/homepageSource.ts`) | ⬜ |
 | 6 | Secure draft preview | ⬜ |
 | — | **Owner onboarding stage 2** — preview drafts on staging | ⬜ |
 | 7 | Shared Footer (needs visual approval) | ⬜ |
@@ -98,20 +98,25 @@ with owner onboarding.
 - ⬜ **Unpublish discoverability** — in Sanity 5 the Unpublish action appears only in the
   Published view (Published chip or perspective), not in the default Drafts view. Cover it
   in owner onboarding material; consider a custom placement if the owner finds it confusing.
-- ⬜ **Validation errors on migrated content** — Homepage, Navigation and About drafts carry
-  pre-existing validation errors (copied unchanged), so Publish is disabled for them. Resolve
-  in the Homepage/Store content PRs before owner onboarding.
+- 🔄 **Validation errors on migrated content** — the Homepage and About errors (an empty
+  default CTA) are resolved by PR 4's optional-CTA rules without changing any data (verified
+  offline against the post-cutover backup). **Remaining:** the Navigation draft has a menu
+  item without a label (`mainNav[].label` required) — a separate onboarding blocker.
 - ✅ **Document titles showed raw data** (e.g. "mainNav: [{link: …}]") — fixed in PR 2:
   all six singletons use fixed Vietnamese preview titles (`SINGLETON_TITLES`).
 - ✅ **Comments disabled** in PR 2 (paid Sanity feature, not needed).
-- ⬜ **Vietnamese field labels, descriptions, placeholders and editable starter content** —
-  with the Store and Homepage content models (PRs 3–4), before owner onboarding.
+- 🔄 **Vietnamese field labels, descriptions, placeholders and editable starter content** —
+  Store (PR 3) and Homepage plus the shared objects (PR 4) done; older Site Settings,
+  Contact, Navigation, About and merchandise labels remain.
 - ⬜ **Tasks** ("Create new task" in the document menu) are still enabled; decide whether
   to hide them with the PR 3–4 Studio work.
 - ⬜ **"Paste document" on singletons** — the header menu can overwrite a singleton's content
   with a copied document (History can restore it). Decide whether to hide it for singletons.
-- ⬜ **Safeguard: "Discard changes" on draft-only singletons** (observed 2026-12-23, Gate 1
-  Studio check) — Homepage, Navigation and Our Story exist only as canonical drafts, so the
+- ✅ **Safeguard: "Discard changes" on draft-only singletons** (observed 2026-12-23, Gate 1
+  Studio check) — **implemented in PR 4 and accepted 2026-12-24** (read-only checks on
+  production, write-based lifecycle in the `development` dataset; `hosting.md` → "Owner
+  access"); the standing rule described below was retired then. Repeat the checks after
+  every Sanity upgrade. Original observation: Homepage, Navigation and Our Story exist only as canonical drafts, so the
   footer's "Discard changes" deletes the only copy (recoverable only from History or a
   backup). **Must be addressed before owner editing begins**: hide or guard the action for
   singletons without a published version, or publish valid versions first. The freeze
