@@ -4,6 +4,7 @@ import { visionTool } from '@sanity/vision'
 import { schemaTypes } from './schemas'
 import { structure } from './sanity/structure'
 import { documentActions, newDocumentOptions } from './sanity/singletonGuards'
+import { STUDIO_FEATURES } from './sanity/studioOptions'
 
 export default defineConfig({
   basePath: '/studio',
@@ -15,6 +16,8 @@ export default defineConfig({
     ...(process.env.NODE_ENV === 'development' ? [visionTool()] : []),
   ],
   schema: { types: schemaTypes },
+  // Releases and Scheduled drafts off (see sanity/studioOptions.ts).
+  ...STUDIO_FEATURES,
   document: {
     newDocumentOptions,
     actions: documentActions,
