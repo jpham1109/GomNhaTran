@@ -182,8 +182,14 @@ export type SanitySiteSettings = {
   siteTitle: string
   logo: SanityImage | null
   defaultSeo: SanitySeo | null
+  businessContact: {
+    publicEmail: string | null
+    phone: string | null
+  } | null
   socialLinks: {
     instagram: string | null
+    facebook: string | null
+    zalo: string | null
     pinterest: string | null
   } | null
   footerTagline: string | null

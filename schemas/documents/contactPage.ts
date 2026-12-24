@@ -32,7 +32,8 @@ export default defineType({
       type: 'string',
       group: 'info',
       validation: Rule => Rule.required().email(),
-      description: 'Displayed on the page. Inquiry form submissions are delivered to this address.',
+      description:
+        'Public email displayed on the page. It is not meant to be the inquiry form recipient: form delivery moves to a server-side setting with PR 8 (until then the unfinished form still reads this field). Public contact details are moving to Cài đặt trang web → Thông tin liên hệ công khai.',
     }),
     defineField({
       name: 'phone',
