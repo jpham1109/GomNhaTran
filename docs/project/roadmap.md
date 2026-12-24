@@ -18,9 +18,9 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 | 1 | Link safety (homepage fallback, navigation policy) + responsive refinements | ✅ |
 | 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging — merged (#14) and cutover complete 2026-12-23 (`docs/project/hosting.md`) | ✅ |
 | — | **Privacy remediation** — personal contact details in published contact pages replaced with business details (2026-12-22; `docs/project/hosting.md` → "Dataset privacy") | ✅ |
-| 3 | Shared Store documents + business contact details | ⬜ |
+| 3 | Shared Store documents + business contact details — content model and data foundation; Contact page still renders its legacy sources until the explicit cutovers (`architecture.md` → "Stores and business contact") | 🔄 |
 | 4 | Homepage content model | ⬜ |
-| — | **Owner onboarding stage 1** — edit Homepage and Store drafts. Separate acceptance milestone; requires the "Discard changes" safeguard, her own-account authentication test and the invitation roles settled first (`hosting.md` → "Owner access") | ⬜ |
+| — | **Owner onboarding stage 1** — edit Homepage and Store drafts. Separate acceptance milestone; requires the "Discard changes" safeguard, her own-account authentication test, interactive Store form verification and the invitation roles settled first (`hosting.md` → "Owner access") | ⬜ |
 | 5 | Homepage on real CMS data | ⬜ |
 | 6 | Secure draft preview | ⬜ |
 | — | **Owner onboarding stage 2** — preview drafts on staging | ⬜ |
@@ -139,9 +139,15 @@ with owner onboarding.
     source only by `_system` as already copied, not as a conflict;
   - fingerprints are unchanged for documents without `_system` (existing tests keep
     passing).
-- ⬜ **Contact Email field description** — says form submissions go to this address, which
-  conflicts with the decision to keep the form recipient in a server-side environment
-  variable (PR 8).
+- ✅ **Contact Email field description** — corrected in PR 3 (public display email, not the
+  intended form recipient; delivery moves server-side in PR 8).
+- ⬜ **Stores and contact cutovers** (after PR 3, each a reviewed code change): owner enters
+  and confirms stores and site-wide contact details during onboarding, then
+  `LOCATIONS_SOURCE` → `stores` (with Homepage/Footer store links via `storeHref()`) and
+  `BUSINESS_CONTACT_SOURCE` → `siteSettings`; later retire the Contact page's legacy fields
+  after verification (dataset writes need separate approval).
+- ⬜ **Studio labels for Site Settings and Contact Page** — the new PR 3 fields are
+  Vietnamese; the older fields there still have English labels.
 
 ### Design System (Pre-Launch)
 

@@ -41,7 +41,13 @@ its status are tracked in `roadmap.md`.
   confirmation and visiting status; preserve existing Contact data; the private form
   recipient lives server-side (environment variable), not in a hidden Sanity field; Homepage
   store links must work with the current Contact page (compatible anchors early, or plain
-  `/contact`).
+  `/contact`). **Implemented as decided on 2026-12-23** (`architecture.md` → "Stores and
+  business contact"): document type `store` with kinds `boutique`/`studio`; only published,
+  visible, owner-confirmed stores with valid slugs are listed; publishing requires owner
+  confirmation; Delete and Duplicate removed; site-wide contact in `siteSettings`
+  (`businessContact` plus the existing `socialLinks`); private locations publish no address;
+  anchors `store-<slug>`; explicit source cutovers with no legacy fallback. Official store
+  content is entered and confirmed by the owner in the Studio, gradually, during onboarding.
 - PR 4: preserve drafts; every section except the hero optional; hide merchandise fields
   without destroying values; keep hotspot, alt text and guidance; Studio organized for a
   nontechnical owner.
@@ -102,7 +108,7 @@ Do **not** finalize the associated schemas until these are clarified.
 | Merchandise taxonomy and category relationships | Product/collection/category schema |
 | Product variation architecture — SKU identity, prices, inventory, variants vs separate listings | Product schema, variation selector, related-pieces logic |
 | Existing merchandise and inventory management practices | Product schema, `inStock`/availability, any external ID sync |
-| Official store names and visiting arrangements | Store schema finalization, store content, anchors |
+| Official store names and visiting arrangements | Store content and its cutover only (schema implemented in PR 3) |
 | Product pricing, availability and inquiry requirements | Pricing display, availability states, inquiry flow |
 
 ---

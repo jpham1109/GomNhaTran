@@ -461,6 +461,13 @@ Onboarding acceptance, before the owner edits:
 - [ ] Sanity login works on the hosted Studio; onboarding material covers Unpublish (in
       the Published view), "Untitled" for unpublished singletons and the ~2 minute
       propagation delay.
+- [ ] The Store form has been verified interactively (PR 3 could not do this without a
+      dataset write; a test store needs its own approval, or a separate test dataset):
+      initial values (hidden, unconfirmed, private, unconfirmed hours, order after existing
+      stores), the slug generator, blocking validation (owner confirmation, address and
+      directions for private locations, opening hours and notices), Delete and Duplicate
+      absent, and which stores appear in "Đủ điều kiện hiển thị trên website" (including
+      whether an unpublished draft that meets the rules is listed).
 
 ### Contact form on staging
 
