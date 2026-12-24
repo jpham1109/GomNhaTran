@@ -6,10 +6,12 @@ import store, { storeInitialValue } from '../schemas/documents/store'
 import openingHours from '../schemas/objects/store/openingHours'
 import openingInterval from '../schemas/objects/store/openingInterval'
 import { schemaTypes } from '../schemas'
-import { CLOSING_TIME_OPTIONS, OPENING_TIME_OPTIONS, WEEKDAYS } from '../lib/stores/openingHours'
+import { CLOSING_TIME_OPTIONS, OPENING_TIME_OPTIONS, WEEKDAYS, publicSchedule } from '../lib/stores/openingHours'
+import { isValidDisplayOrder } from '../lib/stores/stores'
 import { isValidStoreSlug, normalizeStoreSlug, storeAnchorId } from '../lib/stores/storeIds'
 import {
   validateAddress,
+  validateDayHours,
   validateDirectionsUrl,
   validateDisplayOrder,
   validateOpeningHoursCompleteness,
@@ -118,4 +120,17 @@ test('slugs normalize Vietnamese text to ASCII', () => {
 
 test('store anchors are prefixed', () => {
   assert.equal(storeAnchorId('bat-trang'), 'store-bat-trang')
+})
+
+test('Studio and site apply the same display-order and opening-hours rules', () => {
+  for (const value of [0, 20, 2147483647, -1, 1.5, Number.NaN, '10', null, undefined, 2 ** 60]) {
+    assert.equal(validateDisplayOrder(value) === true, isValidDisplayOrder(value), String(value))
+  }
+  const week = Object.fromEntries(WEEKDAYS.map((d) => [d, { state: 'closed' }]))
+  // An unknown state is not "determined" for the Studio either, and the site fails closed.
+  const misspelt = { status: 'confirmed' as const, ...week, sun: { state: 'opne' } }
+  assert.match(String(validateOpeningHoursCompleteness(misspelt as never)), /Chủ Nhật/)
+  assert.notEqual(validateDayHours(misspelt.sun as never), true)
+  assert.equal(publicSchedule(misspelt), null)
+  assert.equal(typeof validateOpeningHoursCompleteness({ status: 'yes' } as never), 'string', 'unknown status is an error')
 })

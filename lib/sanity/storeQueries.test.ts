@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { MISSING_DISPLAY_ORDER } from '../stores/stores'
+import { STORE_ORDER_GROQ } from '../stores/stores'
 
 process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ??= 'test'
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -18,11 +18,15 @@ test('STORES_QUERY filters to visible, owner-confirmed stores with a slug', () =
   assert.match(q, /\*\[_type == "store" && websiteVisible == true && ownerConfirmed == true && defined\(slug\.current\)\]/)
 })
 
-test('STORES_QUERY orders by displayOrder (missing last), name, _id', () => {
-  assert.match(
-    compact(queries.STORES_QUERY),
-    new RegExp(`\\| order\\(coalesce\\(displayOrder, ${MISSING_DISPLAY_ORDER}\\) asc, name asc, _id asc\\)`),
+test('STORES_QUERY uses the shared order: valid displayOrder first, then name, _id; no sentinel', () => {
+  const q = compact(queries.STORES_QUERY)
+  assert.ok(q.includes(`| ${STORE_ORDER_GROQ} {`))
+  assert.equal(
+    STORE_ORDER_GROQ,
+    'order(select(displayOrder >= 0 && round(displayOrder) == displayOrder => 0, 1) asc, ' +
+      'select(displayOrder >= 0 && round(displayOrder) == displayOrder => displayOrder, 0) asc, name asc, _id asc)',
   )
+  assert.doesNotMatch(q, /coalesce\(displayOrder|2147483647/)
 })
 
 test('STORES_QUERY never reads drafts or other perspectives', () => {

@@ -66,8 +66,17 @@ function allowed(policy: Policy, published: boolean) {
   return policy === 'always' || (policy === 'whenPublished' && published)
 }
 
-function isPublished(type: SanityInternalRef['_type'], availability: PageAvailability) {
-  return type === 'contactPage' || type === 'aboutPage' ? availability[type] : true
+function isPublished(type: SanityInternalRef['_type'], availability: PageAvailability | null | undefined) {
+  return type === 'contactPage' || type === 'aboutPage' ? availability?.[type] === true : true
+}
+
+/**
+ * Whether site links may point to a document's page: the same policy and
+ * availability check navigation uses. Also used for store links
+ * (lib/contact/locations.ts), so every link to /contact follows one rule.
+ */
+export function mayLinkToPage(type: SanityInternalRef['_type'], availability: PageAvailability | null | undefined): boolean {
+  return Object.hasOwn(DOCUMENT_POLICY, type) && allowed(DOCUMENT_POLICY[type], isPublished(type, availability))
 }
 
 /** True when a navigation link leads somewhere the site is ready to show. */
@@ -93,7 +102,7 @@ export function isNavigable(
       const ref = link.internalLink
       if (!ref || typeof ref !== 'object' || !Object.hasOwn(DOCUMENT_POLICY, ref._type)) return false
       if (resolveLink(link).href === '#') return false
-      return allowed(DOCUMENT_POLICY[ref._type], isPublished(ref._type, availability))
+      return mayLinkToPage(ref._type, availability)
     }
 
     default:

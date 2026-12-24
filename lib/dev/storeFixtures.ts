@@ -11,6 +11,7 @@
  *   ?fixture=none   no eligible stores (after cutover: no locations shown)
  *   ?fixture=one    one store open to visitors
  *   ?fixture=all    every case below, through the real eligibility and order
+ *                   (including malformed data that bypassed Studio validation)
  */
 
 import { WEEKDAYS, vietnamDate, type OpeningHours } from '@/lib/stores/openingHours'
@@ -59,6 +60,8 @@ const RECORDS: StoreRecord[] = [
       { _key: 'n1', kind: 'info', message: 'Thông báo ví dụ không có ngày: luôn hiển thị.' },
       { _key: 'n2', kind: 'closure', message: 'Ví dụ: đóng cửa hôm nay (thông báo có ngày).', startDate: day(0), endDate: day(0) },
       { _key: 'n3', kind: 'closure', message: 'Ví dụ: đã hết hạn, không hiển thị.', startDate: day(-10), endDate: day(-3) },
+      // Malformed (bypassed Studio validation): unknown kind, never shown.
+      { _key: 'n4', kind: 'holiday' as never, message: 'Ví dụ: loại không hợp lệ, không hiển thị.' },
     ],
   },
   {
@@ -97,6 +100,25 @@ const RECORDS: StoreRecord[] = [
     slug: 'vi-du-e',
     displayOrder: 50,
     visitStatus: 'temporarilyClosed',
+  },
+  {
+    ...base,
+    _id: 'fixture-changed-hours',
+    name: 'Cửa hàng ví dụ F (đổi giờ, thứ tự không hợp lệ)',
+    slug: 'vi-du-f',
+    // Invalid order (negative): sorted after every valid one.
+    displayOrder: -1,
+    notices: [{ _key: 'h1', kind: 'changedHours', message: 'Ví dụ: chỉ mở 9:00 – 12:00.', startDate: day(0), endDate: day(1) }],
+  },
+  {
+    ...base,
+    _id: 'fixture-malformed-hours',
+    name: 'Cửa hàng ví dụ G (giờ sai định dạng, thiếu thứ tự)',
+    slug: 'vi-du-g',
+    // Missing order: also after the valid ones; ties broken by name.
+    displayOrder: null,
+    // Unknown day state (bypassed Studio validation): no hours shown.
+    openingHours: { ...weekdaysWithLunch, sun: { state: 'opne' as never, intervals: [] } },
   },
   // Never shown: hidden, unconfirmed, invalid slug.
   { ...base, _id: 'fixture-hidden', name: 'Ẩn', slug: 'an', displayOrder: 1, websiteVisible: false },

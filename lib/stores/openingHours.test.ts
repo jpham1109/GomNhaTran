@@ -141,3 +141,103 @@ test('closure notices override regular hours and are listed first', () => {
   assert.deepEqual(activeNotices(null, '2027-02-09'), [])
   assert.equal(isClosedByNotice([{ kind: 'closure', message: '' }], '2027-02-09'), false, 'invalid notices never apply')
 })
+
+// ── Malformed data that bypassed Studio validation (API writes, scripts) ──
+
+/** Values a raw API write could store anywhere in the hours or notices. */
+const JUNK: unknown[] = [undefined, null, '', 'open', 0, 42, true, [], [null], {}, { foo: 1 }, [['09:00', '18:00']]]
+
+test('malformed data never throws', () => {
+  for (const value of JUNK) {
+    const label = JSON.stringify(value) ?? 'undefined'
+    assert.doesNotThrow(() => validateInterval(value), label)
+    assert.doesNotThrow(() => validateDay(value), label)
+    assert.doesNotThrow(() => validateDay({ state: 'open', intervals: value }), label)
+    assert.doesNotThrow(() => validateDay({ state: 'open', intervals: [value] }), label)
+    assert.doesNotThrow(() => validateOpeningHours(value), label)
+    assert.doesNotThrow(() => publicSchedule(value), label)
+    assert.doesNotThrow(() => publicSchedule(week(open(['09:00', '18:00']), { tue: value as never })), label)
+    assert.doesNotThrow(() => validateNotice(value), label)
+    assert.doesNotThrow(() => validateNotice({ kind: 'info', message: value, startDate: value, endDate: value }), label)
+    assert.doesNotThrow(() => activeNotices(value, '2027-02-06'), label)
+    assert.doesNotThrow(() => activeNotices([value], '2027-02-06'), label)
+    assert.doesNotThrow(() => isClosedByNotice(value, '2027-02-06'), label)
+  }
+})
+
+test('unrecognized day states are rejected, never read as closed', () => {
+  for (const state of ['opne', 'OPEN', 'Closed', 1, true, {}]) {
+    const day = { state, intervals: [{ opens: '09:00', closes: '18:00' }] }
+    assert.ok(validateDay(day).length > 0, JSON.stringify(state))
+    const hours = week(open(['09:00', '18:00']), { tue: day as never })
+    assert.equal(publicSchedule(hours), null, `a week with state ${JSON.stringify(state)} fails closed`)
+    assert.equal(validateOpeningHours(hours).filter(([d]) => d === 'tue').length, 1, 'one error, not a duplicate')
+  }
+  assert.ok(validateDay({ state: 'opne' }).length > 0, 'unknown state without intervals is still an error')
+})
+
+test('malformed days and intervals fail closed', () => {
+  const base = week(open(['09:00', '18:00']))
+  for (const tue of [
+    'open',
+    42,
+    ['09:00', '18:00'],
+    { state: 'open', intervals: 'all day' },
+    { state: 'open', intervals: { opens: '09:00', closes: '18:00' } },
+    { state: 'open', intervals: [null] },
+    { state: 'open', intervals: [{ opens: '09:00', closes: '18:00' }, null] },
+    { state: 'open', intervals: [{ opens: '09:00' }] },
+    { state: 'open', intervals: [{ opens: 900, closes: 1800 }] },
+    { state: 'open', intervals: [['09:00', '18:00']] },
+    { state: 'closed', intervals: 'none' },
+  ]) {
+    assert.ok(validateDay(tue).length > 0, JSON.stringify(tue))
+    assert.equal(publicSchedule({ ...base, tue } as never), null, JSON.stringify(tue))
+  }
+  for (const hours of ['confirmed', 42, true, [], [base]]) {
+    assert.ok(validateOpeningHours(hours).length > 0, JSON.stringify(hours))
+    assert.equal(publicSchedule(hours), null)
+  }
+  for (const status of ['Confirmed', 'CONFIRMED', true, 1, ['confirmed']]) {
+    assert.equal(publicSchedule({ ...base, status } as never), null, `status ${JSON.stringify(status)}`)
+  }
+  assert.ok(publicSchedule(base), 'the well-formed week is still public')
+})
+
+test('unrecognized or malformed notices are never shown', () => {
+  const today = '2027-02-06'
+  for (const notice of [
+    null,
+    'Closed today',
+    ['closure', 'Closed'],
+    { kind: 'holiday', message: 'Closed for Tết' },
+    { kind: 'Closure', message: 'Closed for Tết' },
+    { kind: 1, message: 'Closed for Tết' },
+    { kind: 'closure', message: 42 },
+    { kind: 'closure', message: { text: 'Closed' } },
+    { kind: 'closure', message: '   ' },
+    { kind: 'closure', message: 'Closed', startDate: 20270206 },
+    { kind: 'closure', message: 'Closed', endDate: { date: today } },
+    { kind: 'closure', message: 'Closed', startDate: '2027-02-31' },
+  ]) {
+    assert.ok(validateNotice(notice).length > 0, JSON.stringify(notice))
+    assert.deepEqual(activeNotices([notice], today), [], JSON.stringify(notice))
+    assert.equal(isClosedByNotice([notice], today), false, JSON.stringify(notice))
+  }
+  for (const notices of ['closure', 42, { 0: { kind: 'closure', message: 'Closed' } }, true]) {
+    assert.deepEqual(activeNotices(notices, today), [])
+    assert.equal(isClosedByNotice(notices, today), false)
+  }
+})
+
+test('valid notices still apply alongside malformed ones; invalid dates only match undated notices', () => {
+  const closure = { _key: 'c', kind: 'closure' as const, message: 'Closed for Tết', startDate: '2027-02-05', endDate: '2027-02-08' }
+  const undated = { _key: 'u', kind: 'info' as const, message: 'Ring the bell' }
+  const mixed = [null, { kind: 'holiday', message: 'x' }, undated, 'junk', closure]
+  assert.deepEqual(activeNotices(mixed, '2027-02-06').map((n) => n._key), ['c', 'u'])
+  assert.equal(isClosedByNotice(mixed, '2027-02-06'), true)
+  for (const date of ['', 'today', '2027-2-6', '2027-02-31']) {
+    assert.deepEqual(activeNotices(mixed, date).map((n) => n._key), ['u'], date)
+    assert.equal(noticeAppliesOn(closure, date), false, date)
+  }
+})

@@ -463,11 +463,15 @@ Onboarding acceptance, before the owner edits:
       propagation delay.
 - [ ] The Store form has been verified interactively (PR 3 could not do this without a
       dataset write; a test store needs its own approval, or a separate test dataset):
-      initial values (hidden, unconfirmed, private, unconfirmed hours, order after existing
-      stores), the slug generator, blocking validation (owner confirmation, address and
-      directions for private locations, opening hours and notices), Delete and Duplicate
-      absent, and which stores appear in "Đủ điều kiện hiển thị trên website" (including
-      whether an unpublished draft that meets the rules is listed).
+      safe initial values (hidden, unconfirmed, private, unconfirmed hours, order after
+      existing stores); Vietnamese slug generation (e.g. "Bát Tràng" → `bat-trang`) and
+      the duplicate slug error (Sanity's built-in uniqueness check, which applies
+      alongside our slug rules); blocking validation (owner confirmation, no address or
+      directions for private locations, opening hours and notices); Delete and Duplicate
+      absent; and whether "Đủ điều kiện hiển thị trên website" also lists unpublished
+      drafts that meet the rules. Onboarding material explains that this list is
+      eligibility, not what the site shows, and that anything published is publicly
+      readable even when the site does not display it.
 
 ### Contact form on staging
 

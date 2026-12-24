@@ -143,7 +143,8 @@ with owner onboarding.
   intended form recipient; delivery moves server-side in PR 8).
 - ⬜ **Stores and contact cutovers** (after PR 3, each a reviewed code change): owner enters
   and confirms stores and site-wide contact details during onboarding, then
-  `LOCATIONS_SOURCE` → `stores` (with Homepage/Footer store links via `storeHref()`) and
+  `LOCATIONS_SOURCE` → `stores` (with Homepage/Footer store links via `storeHref()` and
+  `storeLinkTargets()`) and
   `BUSINESS_CONTACT_SOURCE` → `siteSettings`; later retire the Contact page's legacy fields
   after verification (dataset writes need separate approval).
 - ⬜ **Studio labels for Site Settings and Contact Page** — the new PR 3 fields are

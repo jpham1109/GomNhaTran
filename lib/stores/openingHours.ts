@@ -19,6 +19,10 @@
  *  - Notices apply on whole dates, inclusive at both ends, evaluated in Vietnam
  *    time (Asia/Ho_Chi_Minh). A notice without dates always applies. A closure
  *    notice overrides the regular hours on the dates it covers.
+ *  - Data that bypassed Studio validation (API writes, scripts) is handled
+ *    defensively: every helper accepts any value without throwing; unknown
+ *    states, kinds and statuses are errors, never guessed; a malformed schedule
+ *    fails closed (no hours shown) and a malformed notice is not shown.
  *
  * Imported by the Studio, the app and tests, so it uses no path aliases.
  */
@@ -41,13 +45,17 @@ export const VIETNAM_TIME_ZONE = 'Asia/Ho_Chi_Minh'
 export const MAX_INTERVALS_PER_DAY = 4
 export const MAX_NOTICE_LENGTH = 300
 
+export const DAY_STATES = ['open', 'closed'] as const
+export const HOURS_STATUSES = ['unconfirmed', 'confirmed'] as const
+export const NOTICE_KINDS = ['closure', 'changedHours', 'info'] as const
+
 export type OpeningInterval = { _key?: string; opens?: string | null; closes?: string | null }
-export type DayState = 'open' | 'closed'
+export type DayState = (typeof DAY_STATES)[number]
 export type DayHours = { state?: DayState | null; intervals?: OpeningInterval[] | null }
-export type HoursStatus = 'unconfirmed' | 'confirmed'
+export type HoursStatus = (typeof HOURS_STATUSES)[number]
 export type OpeningHours = { status?: HoursStatus | null } & Partial<Record<Weekday, DayHours | null>>
 
-export type NoticeKind = 'closure' | 'changedHours' | 'info'
+export type NoticeKind = (typeof NOTICE_KINDS)[number]
 export type StoreNotice = {
   _key?: string
   kind?: NoticeKind | null
@@ -60,12 +68,21 @@ export type StoreNotice = {
 export type PublicDay = { day: Weekday; intervals: { opens: string; closes: string }[] }
 export type PublicSchedule = PublicDay[]
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isOneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
+  typeof value === 'string' && (values as readonly string[]).includes(value)
+
+/** Missing (never entered) as opposed to present but wrong. */
+const isMissing = (value: unknown) => value === undefined || value === null || value === ''
+
 // ── Times ────────────────────────────────────────────────────────────────
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/
 
 /** Minutes after midnight, or null. `24:00` is accepted only when `asClose`. */
-export function parseTime(value: string | null | undefined, asClose = false): number | null {
+export function parseTime(value: unknown, asClose = false): number | null {
   if (typeof value !== 'string') return null
   if (asClose && value === '24:00') return 24 * 60
   const match = TIME_PATTERN.exec(value)
@@ -96,7 +113,8 @@ export function formatInterval(interval: { opens: string; closes: string }) {
 
 // ── Validation (messages in Vietnamese: they are shown in the Studio) ──────
 
-export function validateInterval(interval: OpeningInterval): string[] {
+export function validateInterval(interval: unknown): string[] {
+  if (!isRecord(interval)) return ['Khung giờ không hợp lệ.']
   const errors: string[] = []
   const opens = parseTime(interval.opens)
   const closes = parseTime(interval.closes, true)
@@ -109,12 +127,21 @@ export function validateInterval(interval: OpeningInterval): string[] {
   return errors
 }
 
-export function validateDay(day: DayHours | null | undefined): string[] {
-  const intervals = day?.intervals ?? []
-  const state = day?.state
-  if (!state) {
+/** A day explicitly set to a known state ("open" or "closed"). */
+export function isDayDetermined(day: unknown): boolean {
+  return isRecord(day) && isOneOf(DAY_STATES, day.state)
+}
+
+export function validateDay(day: unknown): string[] {
+  if (day === undefined || day === null) return []
+  if (!isRecord(day)) return ['Dữ liệu ngày không hợp lệ.']
+  if (!isMissing(day.intervals) && !Array.isArray(day.intervals)) return ['Danh sách khung giờ không hợp lệ.']
+  const intervals: unknown[] = Array.isArray(day.intervals) ? day.intervals : []
+  const state = day.state
+  if (isMissing(state)) {
     return intervals.length ? ['Chọn "Mở cửa" hoặc "Đóng cửa" cho ngày này.'] : []
   }
+  if (!isOneOf(DAY_STATES, state)) return ['Trạng thái không hợp lệ: chọn "Mở cửa" hoặc "Đóng cửa".']
   if (state === 'closed') {
     return intervals.length ? ['Ngày đóng cửa không được có khung giờ.'] : []
   }
@@ -125,10 +152,12 @@ export function validateDay(day: DayHours | null | undefined): string[] {
     for (const message of validateInterval(interval)) errors.push(`Khung giờ ${i + 1}: ${message}`)
   })
   if (errors.length) return errors
-  for (let i = 1; i < intervals.length; i++) {
-    const previousClose = parseTime(intervals[i - 1].closes, true)!
-    const opens = parseTime(intervals[i].opens)!
-    if (opens < parseTime(intervals[i - 1].opens)!) {
+  // Every interval is now a record with valid times.
+  const valid = intervals as { opens: string; closes: string }[]
+  for (let i = 1; i < valid.length; i++) {
+    const previousClose = parseTime(valid[i - 1].closes, true)!
+    const opens = parseTime(valid[i].opens)!
+    if (opens < parseTime(valid[i - 1].opens)!) {
       errors.push('Sắp xếp các khung giờ theo thứ tự thời gian.')
       break
     }
@@ -140,13 +169,15 @@ export function validateDay(day: DayHours | null | undefined): string[] {
 }
 
 /** All errors for the week, as `[day, message]` pairs. Confirmed hours require all seven days. */
-export function validateOpeningHours(hours: OpeningHours | null | undefined): [Weekday, string][] {
+export function validateOpeningHours(hours: unknown): [Weekday, string][] {
+  if (hours === undefined || hours === null) return []
+  if (!isRecord(hours)) return WEEKDAYS.map((day) => [day, 'Dữ liệu giờ mở cửa không hợp lệ.'])
   const errors: [Weekday, string][] = []
-  const confirmed = hours?.status === 'confirmed'
+  const confirmed = hours.status === 'confirmed'
   for (const day of WEEKDAYS) {
-    const entry = hours?.[day]
+    const entry = hours[day]
     for (const message of validateDay(entry)) errors.push([day, message])
-    if (confirmed && !entry?.state) {
+    if (confirmed && !isDayDetermined(entry) && validateDay(entry).length === 0) {
       errors.push([day, 'Đã xác nhận giờ mở cửa thì cả bảy ngày phải được chọn "Mở cửa" hoặc "Đóng cửa".'])
     }
   }
@@ -155,21 +186,26 @@ export function validateOpeningHours(hours: OpeningHours | null | undefined): [W
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
-function isValidDate(value: string) {
-  if (!DATE_PATTERN.test(value)) return false
+function isValidDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !DATE_PATTERN.test(value)) return false
   const date = new Date(`${value}T00:00:00Z`)
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
-export function validateNotice(notice: StoreNotice): string[] {
+export function validateNotice(notice: unknown): string[] {
+  if (!isRecord(notice)) return ['Thông báo không hợp lệ.']
   const errors: string[] = []
-  if (!notice.kind) errors.push('Chọn loại thông báo.')
-  const message = notice.message?.trim() ?? ''
-  if (!message) errors.push('Nhập nội dung thông báo.')
-  else if (message.length > MAX_NOTICE_LENGTH) errors.push(`Tối đa ${MAX_NOTICE_LENGTH} ký tự.`)
-  if (notice.startDate && !isValidDate(notice.startDate)) errors.push('Ngày bắt đầu không hợp lệ.')
-  if (notice.endDate && !isValidDate(notice.endDate)) errors.push('Ngày kết thúc không hợp lệ.')
-  if (notice.startDate && notice.endDate && notice.endDate < notice.startDate) {
+  if (isMissing(notice.kind)) errors.push('Chọn loại thông báo.')
+  else if (!isOneOf(NOTICE_KINDS, notice.kind)) errors.push('Loại thông báo không hợp lệ.')
+  if (!isMissing(notice.message) && typeof notice.message !== 'string') errors.push('Nội dung thông báo không hợp lệ.')
+  else {
+    const message = typeof notice.message === 'string' ? notice.message.trim() : ''
+    if (!message) errors.push('Nhập nội dung thông báo.')
+    else if (message.length > MAX_NOTICE_LENGTH) errors.push(`Tối đa ${MAX_NOTICE_LENGTH} ký tự.`)
+  }
+  if (!isMissing(notice.startDate) && !isValidDate(notice.startDate)) errors.push('Ngày bắt đầu không hợp lệ.')
+  if (!isMissing(notice.endDate) && !isValidDate(notice.endDate)) errors.push('Ngày kết thúc không hợp lệ.')
+  if (isValidDate(notice.startDate) && isValidDate(notice.endDate) && notice.endDate < notice.startDate) {
     errors.push('Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.')
   }
   return errors
@@ -182,13 +218,15 @@ export function validateNotice(notice: StoreNotice): string[] {
  * any day undetermined or invalid, or closed every day. Callers also require
  * the store to be open to visitors (lib/stores/stores.ts).
  */
-export function publicSchedule(hours: OpeningHours | null | undefined): PublicSchedule | null {
-  if (hours?.status !== 'confirmed' || validateOpeningHours(hours).length > 0) return null
+export function publicSchedule(hours: unknown): PublicSchedule | null {
+  if (!isRecord(hours) || hours.status !== 'confirmed' || validateOpeningHours(hours).length > 0) return null
+  // Validated: every day is determined; open days hold 1–4 valid, sorted intervals.
+  const week = hours as Record<Weekday, DayHours>
   const schedule = WEEKDAYS.map((day) => ({
     day,
     intervals:
-      hours[day]?.state === 'open'
-        ? (hours[day]!.intervals ?? []).map(({ opens, closes }) => ({ opens: opens!, closes: closes! }))
+      week[day].state === 'open'
+        ? (week[day].intervals ?? []).map(({ opens, closes }) => ({ opens: opens!, closes: closes! }))
         : [],
   }))
   return schedule.some((d) => d.intervals.length > 0) ? schedule : null
@@ -220,21 +258,28 @@ export function vietnamDate(now: Date = new Date()): string {
   }).format(now)
 }
 
-/** Whether a valid notice applies on `date` ("YYYY-MM-DD"). Undated notices always apply. */
-export function noticeAppliesOn(notice: StoreNotice, date: string): boolean {
+/**
+ * Whether a valid notice applies on `date` ("YYYY-MM-DD"). Undated notices
+ * always apply; invalid notices never do, and dated notices never apply to an
+ * invalid date.
+ */
+export function noticeAppliesOn(notice: unknown, date: string): notice is StoreNotice {
   if (validateNotice(notice).length > 0) return false
-  if (notice.startDate && date < notice.startDate) return false
-  if (notice.endDate && date > notice.endDate) return false
+  const { startDate, endDate } = notice as StoreNotice
+  if ((startDate || endDate) && !isValidDate(date)) return false
+  if (startDate && date < startDate) return false
+  if (endDate && date > endDate) return false
   return true
 }
 
 /** Notices to show on `date`: closures first, then in their entered order. */
-export function activeNotices(notices: StoreNotice[] | null | undefined, date: string): StoreNotice[] {
-  const active = (notices ?? []).filter((notice) => noticeAppliesOn(notice, date))
+export function activeNotices(notices: unknown, date: string): StoreNotice[] {
+  if (!Array.isArray(notices)) return []
+  const active = notices.filter((notice): notice is StoreNotice => noticeAppliesOn(notice, date))
   return [...active.filter((n) => n.kind === 'closure'), ...active.filter((n) => n.kind !== 'closure')]
 }
 
 /** True when a closure notice covers `date`; it overrides the regular hours for that date. */
-export function isClosedByNotice(notices: StoreNotice[] | null | undefined, date: string): boolean {
+export function isClosedByNotice(notices: unknown, date: string): boolean {
   return activeNotices(notices, date).some((notice) => notice.kind === 'closure')
 }

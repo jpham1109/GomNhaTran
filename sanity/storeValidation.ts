@@ -11,8 +11,10 @@
  */
 
 import {
+  HOURS_STATUSES,
   WEEKDAY_LABELS_VI,
   WEEKDAYS,
+  isDayDetermined,
   validateDay,
   validateNotice,
   type DayHours,
@@ -20,6 +22,7 @@ import {
   type StoreNotice,
 } from '../lib/stores/openingHours'
 import { STORE_SLUG_MAX_LENGTH, isValidStoreSlug, normalizeStoreSlug } from '../lib/stores/storeIds'
+import { isValidDisplayOrder } from '../lib/stores/stores'
 
 export type VisitStatus = 'open' | 'appointment' | 'temporarilyClosed' | 'private'
 type StoreDoc = { visitStatus?: VisitStatus | null } | undefined
@@ -68,7 +71,7 @@ export function validatePhone(value: string | undefined): true | string {
 }
 
 export function validateDisplayOrder(value: unknown): true | string {
-  return Number.isInteger(value) && (value as number) >= 0 ? true : 'Nhập số nguyên từ 0 trở lên (số nhỏ hiển thị trước).'
+  return isValidDisplayOrder(value) ? true : 'Nhập số nguyên từ 0 trở lên (số nhỏ hiển thị trước).'
 }
 
 export function validateDayHours(value: DayHours | undefined): true | string {
@@ -77,8 +80,13 @@ export function validateDayHours(value: DayHours | undefined): true | string {
 
 /** Week-level rule only (per-day errors are reported on each day). */
 export function validateOpeningHoursCompleteness(value: OpeningHours | undefined): true | string {
-  if (value?.status !== 'confirmed') return true
-  const missing = WEEKDAYS.filter((day) => !value[day]?.state).map((day) => WEEKDAY_LABELS_VI[day])
+  const status: unknown = value?.status
+  if (status !== undefined && status !== null && !(HOURS_STATUSES as readonly unknown[]).includes(status)) {
+    return 'Trạng thái giờ mở cửa không hợp lệ: chọn "Chưa xác nhận" hoặc "Đã xác nhận".'
+  }
+  if (status !== 'confirmed') return true
+  // Same rule as the site (validateOpeningHours): an unknown state is not "determined".
+  const missing = WEEKDAYS.filter((day) => !isDayDetermined(value?.[day])).map((day) => WEEKDAY_LABELS_VI[day])
   return missing.length
     ? `Đã xác nhận giờ mở cửa thì cả bảy ngày phải được chọn "Mở cửa" hoặc "Đóng cửa". Còn thiếu: ${missing.join(', ')}.`
     : true

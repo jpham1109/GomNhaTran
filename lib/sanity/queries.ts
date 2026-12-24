@@ -19,7 +19,7 @@
 import { cache } from 'react'
 import { sanityFetch } from './client'
 import { SINGLETON_IDS } from './singletons'
-import { MISSING_DISPLAY_ORDER, selectPublicStores, type PublicStore, type StoreRecord } from '../stores/stores'
+import { STORE_ORDER_GROQ, selectPublicStores, type PublicStore, type StoreRecord } from '../stores/stores'
 
 // All fetch functions are wrapped with React cache() for per-request deduplication.
 // This is safe for published content. If you add draft/preview fetches, do NOT
@@ -464,7 +464,7 @@ export const getContactPage = cache(async function getContactPage(): Promise<San
 
 export const STORES_QUERY = `
   *[_type == "store" && websiteVisible == true && ownerConfirmed == true && defined(slug.current)]
-    | order(coalesce(displayOrder, ${MISSING_DISPLAY_ORDER}) asc, name asc, _id asc) {
+    | ${STORE_ORDER_GROQ} {
     _id,
     name,
     "slug": slug.current,
