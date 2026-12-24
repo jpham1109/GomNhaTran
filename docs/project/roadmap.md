@@ -18,7 +18,7 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 | 1 | Link safety (homepage fallback, navigation policy) + responsive refinements | ✅ |
 | 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging — merged (#14) and cutover complete 2026-12-23 (`docs/project/hosting.md`) | ✅ |
 | — | **Privacy remediation** — personal contact details in published contact pages replaced with business details (2026-12-22; `docs/project/hosting.md` → "Dataset privacy") | ✅ |
-| 3 | Shared Store documents + business contact details — content model and data foundation; Contact page still renders its legacy sources until the explicit cutovers (`architecture.md` → "Stores and business contact") | 🔄 |
+| 3 | Shared Store documents + business contact details — content model and data foundation, merged (#16); Contact page still renders its legacy sources until the explicit cutovers (`architecture.md` → "Stores and business contact") | ✅ |
 | 4 | Homepage content model | ⬜ |
 | — | **Owner onboarding stage 1** — edit Homepage and Store drafts. Separate acceptance milestone; requires the "Discard changes" safeguard, her own-account authentication test, interactive Store form verification and the invitation roles settled first (`hosting.md` → "Owner access") | ⬜ |
 | 5 | Homepage on real CMS data | ⬜ |
