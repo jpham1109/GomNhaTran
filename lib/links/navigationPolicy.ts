@@ -29,7 +29,8 @@ import type {
 import { getSafeHref } from './getSafeHref'
 import { resolveLink } from './resolveLink'
 
-type Policy = 'always' | 'whenPublished' | 'hidden'
+export type LinkPolicy = 'always' | 'whenPublished' | 'hidden'
+type Policy = LinkPolicy
 
 // Decisions of 2026-12-10 (docs/project/roadmap.md):
 //  - Our Story is not part of the digital business card launch; its future
@@ -56,10 +57,31 @@ const SITE_PAGE_POLICY: Record<SanitySitePage, Policy> = {
  */
 const FIRST_PARTY_HOSTS = ['gomnhatran.com']
 
-function isFirstPartyUrl(href: string) {
-  const { protocol, hostname } = new URL(href)
+export function isFirstPartyUrl(href: string) {
+  let url: URL
+  try {
+    url = new URL(href)
+  } catch {
+    return false
+  }
+  const { protocol, hostname } = url
   if (protocol !== 'http:' && protocol !== 'https:') return false
   return FIRST_PARTY_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`))
+}
+
+/**
+ * The link policy for a document type or site page, or null when unknown.
+ * Read by Studio CTA guidance (sanity/ctaValidation.ts) so editors are told
+ * when a destination is one the site will not link to yet.
+ */
+export function documentLinkPolicy(type: unknown): LinkPolicy | null {
+  return typeof type === 'string' && Object.hasOwn(DOCUMENT_POLICY, type)
+    ? DOCUMENT_POLICY[type as SanityInternalRef['_type']]
+    : null
+}
+
+export function sitePageLinkPolicy(page: unknown): LinkPolicy | null {
+  return typeof page === 'string' && Object.hasOwn(SITE_PAGE_POLICY, page) ? SITE_PAGE_POLICY[page as SanitySitePage] : null
 }
 
 function allowed(policy: Policy, published: boolean) {

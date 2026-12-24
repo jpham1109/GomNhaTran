@@ -1,29 +1,34 @@
 import { defineType, defineField } from 'sanity'
 import { SITE_PAGES } from '../../lib/links/sitePages'
+import { validateLinkTarget, validateLinkType } from '../../sanity/ctaValidation'
+import type { ValidationContextLike } from '../../sanity/validationPaths'
 
+// Only the selected link type's destination counts; the others are hidden and
+// ignored (sanity/ctaValidation.ts). Inside a button the destination is
+// required only when the button has a label; in navigation, always.
 export default defineType({
   name: 'link',
-  title: 'Link',
+  title: 'Liên kết',
   type: 'object',
   fields: [
     defineField({
       name: 'linkType',
-      title: 'Link Type',
+      title: 'Loại đích đến',
       type: 'string',
       options: {
         list: [
-          { title: 'Internal Page', value: 'internal' },
-          { title: 'Site Page', value: 'page' },
-          { title: 'External URL', value: 'external' },
+          { title: 'Trang trong website', value: 'internal' },
+          { title: 'Trang cố định', value: 'page' },
+          { title: 'Liên kết ngoài', value: 'external' },
         ],
         layout: 'radio',
       },
       initialValue: 'internal',
-      validation: Rule => Rule.required(),
+      validation: (Rule) => Rule.custom((value, context) => validateLinkType(value, context as ValidationContextLike)),
     }),
     defineField({
       name: 'internalLink',
-      title: 'Internal Page',
+      title: 'Trang trong website',
       type: 'reference',
       to: [
         { type: 'product' },
@@ -32,41 +37,30 @@ export default defineType({
         { type: 'contactPage' },
       ],
       hidden: ({ parent }) => parent?.linkType !== 'internal',
-      validation: Rule =>
-        Rule.custom((value, context) => {
-          const linkType = (context.parent as { linkType?: string })?.linkType
-          if (linkType === 'internal' && !value) return 'Select an internal page.'
-          return true
-        }),
+      validation: (Rule) =>
+        Rule.custom((value, context) => validateLinkTarget('internal')(value, context as ValidationContextLike)),
     }),
     defineField({
       name: 'page',
-      title: 'Site Page',
+      title: 'Trang cố định',
       type: 'string',
-      description: 'A fixed page of the website. Works without any document being published.',
+      description: 'Một trang cố định của website; dùng được ngay cả khi chưa có tài liệu nào được xuất bản.',
       options: {
         list: Object.entries(SITE_PAGES).map(([value, { title }]) => ({ title, value })),
         layout: 'radio',
       },
       hidden: ({ parent }) => parent?.linkType !== 'page',
-      validation: Rule =>
-        Rule.custom((value, context) => {
-          const linkType = (context.parent as { linkType?: string })?.linkType
-          if (linkType === 'page' && !value) return 'Select a site page.'
-          return true
-        }),
+      validation: (Rule) =>
+        Rule.custom((value, context) => validateLinkTarget('page')(value, context as ValidationContextLike)),
     }),
     defineField({
       name: 'href',
-      title: 'External URL',
+      title: 'Địa chỉ liên kết ngoài',
       type: 'url',
+      description: 'Địa chỉ đầy đủ, bắt đầu bằng https://',
       hidden: ({ parent }) => parent?.linkType !== 'external',
-      validation: Rule =>
-        Rule.custom((value, context) => {
-          const linkType = (context.parent as { linkType?: string })?.linkType
-          if (linkType === 'external' && !value) return 'Enter a URL.'
-          return true
-        }),
+      validation: (Rule) =>
+        Rule.custom((value, context) => validateLinkTarget('external')(value, context as ValidationContextLike)),
     }),
   ],
 })
