@@ -90,7 +90,19 @@ Routes must not contain complex data-shaping logic or duplicate presentation log
 - Studio controls (no create/duplicate/delete for singletons) guide editors; they are not data-level uniqueness.
 - Studio structure labels are Vietnamese; unreleased content sits under "Đang phát triển".
 - Dataset scripts run with the CLI login (`--with-user-token`), the raw perspective and no CDN, print IDs/revisions/field names only, and default to a dry run. Back up before any write (`docs/project/hosting.md`).
-- Run `npm test` after changing queries, singletons or migration tooling.
+- Stores: read only through `getStores()`; never query `_type == "store"` elsewhere. Keep
+  eligibility, order and privacy rules in `lib/stores/` (shared by the Studio and the
+  site); Studio validation alone is not a security boundary, so site code treats store data
+  as possibly malformed and fails closed. Store links go through `storeHref()` with
+  `storeLinkTargets()` (never a hand-built `#store-` link).
+- The dataset is public: anything published is readable through the API even if the site
+  never renders it. Never put confidential information in a published document.
+- Never publish placeholder business information. Store and contact variants are previewed
+  with development fixtures (`lib/dev/`), not with dataset content.
+- Moving a page's data to a new source uses an explicit switch (e.g.
+  `lib/contact/contentSources.ts`), changed by a reviewed cutover, with no automatic
+  fallback to the legacy source.
+- Run `npm test` after changing queries, singletons, stores or migration tooling.
 
 ---
 

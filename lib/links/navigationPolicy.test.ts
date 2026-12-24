@@ -96,3 +96,13 @@ test('navigableItems tolerates a missing or non-array list', () => {
   assert.deepEqual(navigableItems(undefined, published), [])
   assert.deepEqual(navigableItems({} as unknown as SanityNavItem[], published), [])
 })
+
+test('mayLinkToPage is the navigation rule, shared with store links', async () => {
+  const { mayLinkToPage } = await import('./navigationPolicy')
+  assert.equal(mayLinkToPage('contactPage', { contactPage: true, aboutPage: false }), true)
+  assert.equal(mayLinkToPage('contactPage', { contactPage: false, aboutPage: true }), false)
+  assert.equal(mayLinkToPage('contactPage', null), false)
+  assert.equal(mayLinkToPage('contactPage', { contactPage: 'true' } as never), false, 'only a real true counts')
+  assert.equal(mayLinkToPage('aboutPage', { contactPage: true, aboutPage: true }), false, 'hidden by product decision')
+  assert.equal(mayLinkToPage('unknown' as never, { contactPage: true, aboutPage: true }), false)
+})

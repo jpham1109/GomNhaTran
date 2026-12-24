@@ -19,6 +19,7 @@
 import { cache } from 'react'
 import { sanityFetch } from './client'
 import { SINGLETON_IDS } from './singletons'
+import { STORE_ORDER_GROQ, selectPublicStores, type PublicStore, type StoreRecord } from '../stores/stores'
 
 // All fetch functions are wrapped with React cache() for per-request deduplication.
 // This is safe for published content. If you add draft/preview fetches, do NOT
@@ -108,8 +109,14 @@ export const SITE_SETTINGS_QUERY = `
     "defaultSeo": defaultSeo {
       ${SEO_FIELDS}
     },
+    "businessContact": businessContact {
+      publicEmail,
+      phone
+    },
     "socialLinks": socialLinks {
       instagram,
+      facebook,
+      zalo,
       pinterest
     },
     footerTagline
@@ -447,6 +454,45 @@ export const getContactPage = cache(async function getContactPage(): Promise<San
     query: CONTACT_PAGE_QUERY,
     tags: ['contactPage'],
   })
+})
+
+// ── Stores ─────────────────────────────────────────────────────────────────
+//
+// The only query for Store documents. Every consumer (Contact, later Homepage
+// and Footer) uses getStores(), so eligibility and order never diverge
+// (lib/stores/stores.ts). The filter and order are re-applied in code.
+
+export const STORES_QUERY = `
+  *[_type == "store" && websiteVisible == true && ownerConfirmed == true && defined(slug.current)]
+    | ${STORE_ORDER_GROQ} {
+    _id,
+    name,
+    "slug": slug.current,
+    kind,
+    areaLabel,
+    address,
+    description,
+    "image": image {
+      ${IMAGE_FIELDS}
+    },
+    phone,
+    directionsUrl,
+    visitStatus,
+    visitingNote,
+    openingHours,
+    "notices": notices[] { _key, kind, message, startDate, endDate },
+    websiteVisible,
+    ownerConfirmed,
+    displayOrder
+  }
+`
+
+export const getStores = cache(async function getStores(): Promise<PublicStore[]> {
+  const records = await sanityFetch<StoreRecord[] | null>({
+    query: STORES_QUERY,
+    tags: ['store'],
+  })
+  return selectPublicStores(records)
 })
 
 // ── Contact Form Config ─────────────────────────────────────────────────────

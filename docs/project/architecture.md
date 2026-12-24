@@ -15,6 +15,7 @@ The site uses the Next.js App Router under `app/(site)/`.
 | `/collections`        | `app/(site)/collections/page.tsx`     |
 | `/collections/[slug]` | `app/(site)/collections/[slug]/page.tsx` |
 | `/products/[slug]`    | `app/(site)/products/[slug]/page.tsx` |
+| `/contact`            | `app/(site)/contact/page.tsx` (Stores & Contact; store sections anchored at `#store-<slug>` once stores are the locations source) |
 
 The `(site)` route group applies shared layout without affecting the URL.
 
@@ -120,12 +121,97 @@ The shared utility lives at `lib/seo/buildMetadata.ts`.
 
 ---
 
+## Stores and business contact (PR 3)
+
+**Store documents** (`store`, Studio "Địa điểm") are the single source for physical
+locations, shared by every consumer (Contact now; Homepage and Footer later).
+
+- **One query, one policy.** `getStores()` (`STORES_QUERY` in `lib/sanity/queries.ts`) is
+  the only site query for stores; a test enforces this. `lib/stores/stores.ts` re-applies
+  the rules in code, because Studio validation is not an API-level boundary:
+  - *Eligible:* published (site client), `websiteVisible`, `ownerConfirmed`, a valid slug,
+    a name and a known kind (`boutique` or `studio`).
+  - *Order:* stores with a valid `displayOrder` (a nonnegative integer, the Studio's rule)
+    by that value; then stores whose value is missing or invalid (negative, fractional,
+    non-numeric), not ordered by it. Ties: `name`, then `_id`. No sentinel number, so the
+    order is total and independent of input order; `STORES_QUERY` uses the same order in
+    GROQ (`STORE_ORDER_GROQ`). One store per slug (the first in that order).
+  - *Details:* private locations (`visitStatus: private`) never expose an address or
+    directions; directions must be `https`.
+  - *Malformed data* that bypassed Studio validation (API writes, scripts) never throws
+    and fails closed: unknown day states, notice kinds or hours statuses are errors, a
+    malformed schedule shows no hours, a malformed notice is not shown, and non-string
+    text fields are treated as empty.
+- **Published means public.** The dataset is public: every published document, field and
+  asset is readable through the Sanity API by anyone, whether or not the website renders
+  it. Hidden, unconfirmed or ineligible stores, private locations' fields and legacy
+  fields are therefore *not confidential* once published. Confidential information
+  (e.g. a private studio's address) must never be entered in a published document; the
+  Studio refuses an address and directions for private locations for this reason.
+- **Opening hours** (`lib/stores/openingHours.ts`, shared by Studio validation and
+  display): each of the seven days is explicitly open (1–4 sorted, non-overlapping
+  intervals, `HH:mm`, `24:00` only as a closing time, no overnight intervals) or closed;
+  confirming hours requires all seven days. Hours are shown only when the store is open to
+  visitors and its hours are confirmed. Notices apply on whole dates, inclusive,
+  evaluated in Vietnam time (`Asia/Ho_Chi_Minh`); undated notices always apply. Active
+  closure and changed-hours notices are labelled ("Temporary closure", "Changed hours",
+  with their dates) and take precedence over the regular weekly hours, which are then
+  labelled as such; a closure also shows "Closed today". Studio and site use the same
+  rules (the Studio also restricts option fields to their listed values).
+- **Identifiers and links.** `slug.current` is a store's public identifier (Vietnamese
+  normalized to ASCII, never changed after publishing). Anchors are prefixed:
+  `store-<slug>`. Store links use `storeHref(slug, storeLinkTargets(...))`
+  (`lib/stores/stores.ts`, `lib/contact/locations.ts`): `/contact#store-<slug>` only when
+  the Contact page may be linked to (published, via `getPageAvailability()` and the
+  navigation policy's `mayLinkToPage()`), `LOCATIONS_SOURCE` is `stores`, and the store
+  is among the eligible stores the page renders. Otherwise `/contact` when that page is
+  available, or no link. No consumer outside the Contact page is connected yet.
+- **Studio.** "Cửa hàng & Liên hệ" holds the Contact page, all stores and "Đủ điều kiện
+  hiển thị trên website" (stores that meet the eligibility rules). That list shows
+  eligibility, not actual display: nothing from it appears on the site until the locations
+  cutover, and then only published versions (whether the list also shows unpublished
+  drafts is an onboarding check). Not displayed is not the same as private: see
+  "Published means public". New stores start hidden, unconfirmed, not open to
+  visitors, with unconfirmed hours, ordered after existing stores. Publishing requires
+  owner confirmation (blocking validation). Delete and Duplicate are removed: a store is
+  retired by hiding it.
+
+**Business contact.** Public email and phone live in `siteSettings.businessContact`; social
+links (Instagram, Facebook, Zalo, Pinterest) in `siteSettings.socialLinks`. The public
+email is display-only; the inquiry recipient is never stored in Sanity.
+
+**Source transition** (`lib/contact/contentSources.ts`). Two explicit switches decide where
+the Contact page reads from: `LOCATIONS_SOURCE` (`contactPage` embedded locations →
+`stores`) and `BUSINESS_CONTACT_SOURCE` (`contactPage` fields → `siteSettings`). Both are
+currently `contactPage`, so `/contact` renders exactly as before PR 3 (verified byte-for-byte
+against the pre-PR markup). There is no fallback between sources: after a cutover, zero
+eligible stores means no locations, and a cleared site-settings field shows nothing; legacy
+values never reappear. Each cutover is its own reviewed code change (tests pin the current
+values), after:
+1. the owner has entered and confirmed the content in the Studio (stores published and
+   eligible; site settings published with the public contact details);
+2. a backup, and verification on protected staging;
+3. for locations, Homepage/Footer links switching to `storeHref()` with
+   `storeLinkTargets()` in the same change.
+Retiring `contactPage.locations` and the Contact page's contact fields comes later, after
+verified cutover and once no query reads them (separate approval for any dataset write).
+
+`/contact?fixture=none|one|all` previews store rendering (including malformed data,
+changed-hours notices and invalid display orders) with fictional development
+fixtures (`lib/dev/storeFixtures.ts`), never in production builds and never written to
+Sanity.
+
+---
+
 ## Email — Inquiry Form
 
 The Contact page inquiry form submits via a Next.js Server Action.
 
 - Email delivery is handled by **Resend** (`resend` npm package).
-- The business destination email is sourced from the `contactPage.email` CMS field, and the visitor's submitted email is used as the `replyTo` value.
+- Until PR 8 the action still reads `contactPage.email` as the destination; PR 8 moves the
+  recipient to a server-side environment variable, never a Sanity field (the public
+  display email is separate, see "Stores and business contact"). The visitor's submitted
+  email is used as the `replyTo` value.
 - The Server Action lives at `app/(site)/contact/actions.ts`.
 - The form UI is implemented as a `use client` island.
 - `RESEND_API_KEY` must be set in `.env.local` (and Vercel environment variables).

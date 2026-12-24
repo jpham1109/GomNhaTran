@@ -1,12 +1,30 @@
 import type { SanityContactPage } from '@/lib/sanity/types'
+import type { BusinessContact } from '@/lib/contact/businessContact'
+import type { ContactLocations } from '@/lib/contact/locations'
+import { getSafeHref } from '@/lib/links/getSafeHref'
 import ContactForm from '@/components/forms/ContactForm'
 import EditorialPanel from '@/components/EditorialPanel'
+import StoreLocations from '@/components/sections/StoreLocations'
 
 type ContactSectionProps = {
   page: SanityContactPage
+  /** Public contact details from the active source (lib/contact/contentSources.ts). */
+  contact: BusinessContact
+  /** Locations from the active source; never mixed. */
+  locations: ContactLocations
+  /** Today's date in Vietnam ("YYYY-MM-DD"), for dated store notices. */
+  today: string
 }
 
-export default function ContactSection({ page }: ContactSectionProps) {
+const safe = (href: string | null) => {
+  const value = getSafeHref(href)
+  return value === '#' ? null : value
+}
+
+export default function ContactSection({ page, contact, locations, today }: ContactSectionProps) {
+  const facebook = safe(contact.facebook)
+  const instagram = safe(contact.instagram)
+  const zalo = safe(contact.zalo)
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 md:px-8">
       <EditorialPanel>
@@ -22,27 +40,33 @@ export default function ContactSection({ page }: ContactSectionProps) {
         {/* TODO: Replace div groups with semantic <ul>/<li> lists in a later polish pass. */}
         <div className="flex flex-col gap-10">
           {/* Direct contact */}
+          {(contact.email || contact.phone) && (
           <div className="flex flex-col gap-3">
             <p className="text-xs uppercase tracking-widest text-text-secondary">Contact</p>
+            {contact.email && (
             <a
-              href={`mailto:${page.email}`}
+              href={`mailto:${contact.email}`}
               className="text-text-primary hover:text-bamboo-main transition-colors"
             >
-              {page.email}
+              {contact.email}
             </a>
+            )}
+            {contact.phone && (
             <a
-              href={`tel:${page.phone}`}
+              href={`tel:${contact.phone}`}
               className="text-text-primary hover:text-bamboo-main transition-colors"
             >
-              {page.phone}
+              {contact.phone}
             </a>
+            )}
           </div>
+          )}
 
-          {/* Locations */}
-          {page.locations.length > 0 && (
+          {/* Locations: legacy embedded locations before cutover, shared stores after. */}
+          {locations.source === 'contactPage' && locations.locations.length > 0 && (
             <div className="flex flex-col gap-6">
               <p className="text-xs uppercase tracking-widest text-text-secondary">Visit</p>
-              {page.locations.map((location) => (
+              {locations.locations.map((location) => (
                 <div key={location._key}>
                   <p className="text-sm font-medium text-text-primary">{location.label}</p>
                   <p className="mt-1 text-text-secondary whitespace-pre-line">{location.address}</p>
@@ -50,14 +74,15 @@ export default function ContactSection({ page }: ContactSectionProps) {
               ))}
             </div>
           )}
+          {locations.source === 'stores' && <StoreLocations stores={locations.stores} today={today} />}
 
           {/* Social */}
-          {(page.instagramUrl || page.facebookUrl) && (
+          {(instagram || facebook || zalo) && (
             <div className="flex flex-col gap-3">
               <p className="text-xs uppercase tracking-widest text-text-secondary">Follow</p>
-              {page.facebookUrl && (
+              {facebook && (
                 <a
-                  href={page.facebookUrl}
+                  href={facebook}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-text-primary hover:text-bamboo-main transition-colors"
@@ -65,14 +90,24 @@ export default function ContactSection({ page }: ContactSectionProps) {
                   Facebook
                 </a>
               )}
-              {page.instagramUrl && (
+              {instagram && (
                 <a
-                  href={page.instagramUrl}
+                  href={instagram}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-text-primary hover:text-bamboo-main transition-colors"
                 >
                   Instagram
+                </a>
+              )}
+              {zalo && (
+                <a
+                  href={zalo}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-text-primary hover:text-bamboo-main transition-colors"
+                >
+                  Zalo
                 </a>
               )}
             </div>
