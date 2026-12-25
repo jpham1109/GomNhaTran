@@ -1,4 +1,5 @@
 import { defineType, defineField } from 'sanity'
+import { INTERNAL_LINK_TYPES } from '../../lib/links/cta'
 import { SITE_PAGES } from '../../lib/links/sitePages'
 import { validateLinkTarget, validateLinkType } from '../../sanity/ctaValidation'
 import type { ValidationContextLike } from '../../sanity/validationPaths'
@@ -30,12 +31,7 @@ export default defineType({
       name: 'internalLink',
       title: 'Trang trong website',
       type: 'reference',
-      to: [
-        { type: 'product' },
-        { type: 'collection' },
-        { type: 'aboutPage' },
-        { type: 'contactPage' },
-      ],
+      to: INTERNAL_LINK_TYPES.map((type) => ({ type })),
       hidden: ({ parent }) => parent?.linkType !== 'internal',
       validation: (Rule) =>
         Rule.custom((value, context) => validateLinkTarget('internal')(value, context as ValidationContextLike)),

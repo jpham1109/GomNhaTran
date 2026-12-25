@@ -12,11 +12,12 @@
  *   warning (lib/links/navigationPolicy.ts); rendering applies the policy.
  */
 
-import { ctaHasLabel, ctaState, linkHasTarget, linkTypeOf, type LinkType } from '../lib/links/cta'
+import { CTA_LABEL_MAX, ctaHasLabel, ctaState, linkHasTarget, linkTypeOf, type LinkType } from '../lib/links/cta'
+import { getSafeHref } from '../lib/links/getSafeHref'
 import { documentLinkPolicy, isFirstPartyUrl, sitePageLinkPolicy } from '../lib/links/navigationPolicy'
 import { isInactiveLegacyPath, valueAtPath, type ValidationContextLike } from './validationPaths'
 
-export const CTA_LABEL_MAX = 30
+export { CTA_LABEL_MAX }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -28,6 +29,7 @@ export const CTA_MESSAGES = {
   missingInternal: 'Chọn một trang trong website.',
   missingPage: 'Chọn một trang cố định.',
   missingHref: 'Nhập địa chỉ liên kết (bắt đầu bằng https://).',
+  unsafeHref: 'Địa chỉ này không an toàn nên sẽ không được hiển thị. Dùng địa chỉ đầy đủ bắt đầu bằng https://.',
   hiddenDestination: 'Trang đích hiện chưa được hiển thị trên website, nên nút này sẽ không xuất hiện cho đến khi trang được mở.',
   firstPartyUrl: 'Đây là địa chỉ của chính website: hãy chọn "Trang trong website" hoặc "Trang cố định" để liên kết luôn đúng.',
 } as const
@@ -61,7 +63,12 @@ export function validateLinkTarget(kind: LinkType) {
   return (_value: unknown, context: ValidationContextLike): true | string => {
     if (isInactiveLegacyPath(context)) return true
     const link = context.parent
-    if (linkTypeOf(link) !== kind || linkHasTarget(link)) return true
+    if (linkTypeOf(link) !== kind) return true
+    // The same check rendering applies (getSafeHref): an unsafe address is never shown.
+    if (kind === 'external' && linkHasTarget(link) && isRecord(link) && getSafeHref(typeof link.href === 'string' ? link.href : null) === '#') {
+      return CTA_MESSAGES.unsafeHref
+    }
+    if (linkHasTarget(link)) return true
     const path = context.path ?? []
     // path: [..., <link field>, <destination field>]; the link's owner is two up.
     const owner = valueAtPath(context.document, path.slice(0, -2))
@@ -93,7 +100,7 @@ export async function ctaDestinationWarning(cta: unknown, lookupType: TypeLookup
   switch (linkTypeOf(link)) {
     case 'internal': {
       const ref = isRecord(link.internalLink) ? link.internalLink._ref : null
-      if (typeof ref !== 'string') return true
+      if (typeof ref !== 'string' || !ref.trim()) return true
       let type: string | null = null
       try {
         type = await lookupType(ref)

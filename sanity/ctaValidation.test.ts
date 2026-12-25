@@ -74,6 +74,26 @@ test('navigation links stay strict, independently of optional CTAs', () => {
   assert.deepEqual(nav({ _type: 'link' }), ['Chọn loại đích đến.'])
   assert.deepEqual(nav({ _type: 'link', linkType: 'external', internalLink: { _ref: 'contactPage' } }), [CTA_MESSAGES.missingHref], 'stale destination')
   assert.deepEqual(nav({ _type: 'link', linkType: 'internal', internalLink: { _type: 'reference', _ref: 'contactPage' } }), [])
+  // Malformed references never satisfy navigation.
+  for (const internalLink of [{ _type: 'reference' }, { _type: 'reference', _ref: '  ' }, { _ref: '' }]) {
+    assert.deepEqual(nav({ _type: 'link', linkType: 'internal', internalLink }), [CTA_MESSAGES.missingInternal], JSON.stringify(internalLink))
+  }
+  assert.deepEqual(nav({ _type: 'link', linkType: 'external', href: 'javascript:alert(1)' }), [CTA_MESSAGES.unsafeHref])
+  assert.deepEqual(nav({ _type: 'link', linkType: 'external', href: 'https://example.com' }), [])
+})
+
+test('CTAs: malformed references are missing destinations; unsafe addresses are errors', () => {
+  const doc = (link: Record<string, unknown>) => ({ _type: 'homePage', hero: { cta: { _type: 'cta', label: 'Xem', link: { _type: 'link', ...link } } } })
+  for (const internalLink of [{ _type: 'reference' }, { _type: 'reference', _ref: '' }, { _type: 'blogPost', slug: 'x' }]) {
+    assert.deepEqual(ctaErrors(doc({ linkType: 'internal', internalLink }), ['hero', 'cta']), [CTA_MESSAGES.missingInternal], JSON.stringify(internalLink))
+  }
+  assert.deepEqual(ctaErrors(doc({ linkType: 'internal', internalLink: { _type: 'reference', _ref: 'contactPage' } }), ['hero', 'cta']), [])
+  for (const href of ['javascript:alert(1)', 'data:text/html,x', 'vbscript:x']) {
+    assert.deepEqual(ctaErrors(doc({ linkType: 'external', href }), ['hero', 'cta']), [CTA_MESSAGES.unsafeHref], href)
+  }
+  // Without a label, a reference-only CTA is partial: only the label is asked for.
+  const unlabelled = { _type: 'homePage', hero: { cta: { _type: 'cta', link: { _type: 'link', linkType: 'internal', internalLink: { _type: 'reference' } } } } }
+  assert.deepEqual(ctaErrors(unlabelled, ['hero', 'cta']), [], 'a reference without _ref is no destination, so the CTA is absent')
 })
 
 test('the hidden legacy story CTA is never validated, whatever it holds', () => {
@@ -104,5 +124,6 @@ test('complete CTAs to destinations the site does not link to yet get a warning'
   assert.equal(await ctaDestinationWarning({ label: 'Xem', link: { linkType: 'external', href: 'https://www.gomnhatran.com/x' } }, lookup), CTA_MESSAGES.firstPartyUrl)
   assert.equal(await ctaDestinationWarning({ label: 'Xem', link: { linkType: 'external', href: 'https://example.com' } }, lookup), true)
   assert.equal(await ctaDestinationWarning(emptyCta, lookup), true, 'absent CTAs get no warning')
+  assert.equal(await ctaDestinationWarning({ label: 'Xem', link: { linkType: 'internal', internalLink: { _type: 'reference' } } }, lookup), true, 'incomplete references are not looked up')
   assert.equal(await ctaDestinationWarning(internal('about'), async () => { throw new Error('offline') }), true, 'lookup failures stay silent')
 })

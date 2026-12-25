@@ -1,9 +1,16 @@
 /**
  * Call-to-action state, shared by Studio validation (sanity/ctaValidation.ts)
  * and, from PR 5, rendering. Accepts both shapes a CTA takes:
- *  - raw Studio documents: `internalLink` is a reference `{ _ref }`;
+ *  - raw Studio documents: `internalLink` is a reference `{ _type: 'reference',
+ *    _ref }` (strong, or weak with `_weak: true`); it needs a nonblank `_ref`;
  *  - GROQ projections (CTA_FIELDS in lib/sanity/queries.ts): `internalLink`
- *    is the dereferenced `{ _type, slug }`, or null when unpublished.
+ *    is the dereferenced `{ _type, slug }`, or null when unpublished; it needs
+ *    a recognised document type (INTERNAL_LINK_TYPES).
+ *
+ * This module answers only "is the CTA filled in?" (destination
+ * completeness). Whether the site may link there (policy, publication, URL
+ * safety) is navigation availability, decided separately by
+ * lib/links/navigationPolicy.ts (renderableCta).
  *
  * Only the destination of the *active* link type counts: a stale value left
  * in another type's field (e.g. an old internal reference after switching to
@@ -20,6 +27,13 @@
 
 export const LINK_TYPES = ['internal', 'page', 'external'] as const
 export type LinkType = (typeof LINK_TYPES)[number]
+
+/** Document types an internal link may reference (schemas/objects/link.ts `to`). */
+export const INTERNAL_LINK_TYPES = ['product', 'collection', 'aboutPage', 'contactPage'] as const
+export type InternalLinkType = (typeof INTERNAL_LINK_TYPES)[number]
+
+/** Maximum CTA label length (Studio error, and a rendering condition). */
+export const CTA_LABEL_MAX = 30
 export type CtaState = 'absent' | 'partial' | 'complete'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -31,14 +45,24 @@ export function linkTypeOf(link: unknown): LinkType | null {
   return isRecord(link) && (LINK_TYPES as readonly unknown[]).includes(link.linkType) ? (link.linkType as LinkType) : null
 }
 
+/**
+ * Whether an internal destination is complete. A raw reference (`_type:
+ * 'reference'`, or any object carrying `_ref`) needs a nonblank string `_ref`;
+ * anything else is read as a projection and needs a recognised document type.
+ * `{ _type: 'reference' }` without `_ref` is therefore incomplete.
+ */
+export function internalTargetComplete(ref: unknown): boolean {
+  if (!isRecord(ref)) return false
+  if (ref._type === 'reference' || '_ref' in ref) return Boolean(text(ref._ref))
+  return (INTERNAL_LINK_TYPES as readonly unknown[]).includes(ref._type)
+}
+
 /** Whether the link's active type has a destination (raw or projected shape). */
 export function linkHasTarget(link: unknown): boolean {
   if (!isRecord(link)) return false
   switch (linkTypeOf(link)) {
-    case 'internal': {
-      const ref = link.internalLink
-      return isRecord(ref) && (Boolean(text(ref._ref)) || Boolean(text(ref._type)))
-    }
+    case 'internal':
+      return internalTargetComplete(link.internalLink)
     case 'page':
       return Boolean(text(link.page))
     case 'external':

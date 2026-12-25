@@ -9,6 +9,8 @@ import { join } from 'node:path'
 import { schemaTypes } from '../schemas'
 import homePage from '../schemas/documents/homePage'
 import { STORE_KIND_TITLES } from '../schemas/documents/store'
+import { sectionState } from '../lib/home/sections'
+import { ctaState } from '../lib/links/cta'
 
 type Field = {
   name: string
@@ -135,6 +137,60 @@ test('legacy fields are hidden, read-only and cannot block publishing', () => {
     if (f.type === 'reference') assert.equal(f.weak, true)
   }
   assert.deepEqual(walk(storyCta.fields).map((f) => f.name), ['label', 'link', 'linkType', 'internalLink', 'page', 'href'], 'every stored key is declared')
+})
+
+test('legacy strong references are preserved: nothing in the schema or our code rewrites them', () => {
+  // Weak-reference configuration changes how *new* references are written, not
+  // stored ones. Sanity converts a stored reference only when an editor clicks
+  // the reference input's strength-mismatch button (sanity 5.12), and these
+  // inputs are never rendered (hidden). Nothing else may write to them: no
+  // initial values, no editable input, no rules.
+  const legacyFields = [fieldOf('homePage', 'featuredCollections'), fieldOf('homePage', 'featuredProducts'), fieldOf('teaserSection', 'cta')]
+  const walk = (fields: Field[] | undefined): Field[] => (fields ?? []).flatMap((f) => [f, ...walk(f.fields), ...walk(f.of)])
+  for (const field of legacyFields) {
+    assert.equal(field.hidden, true, `${field.name} input is never rendered`)
+    assert.equal(field.readOnly, true, `${field.name} cannot be edited`)
+    const nested = walk(field.fields ?? typeDef(field.type).fields)
+    for (const f of [field, ...nested]) assert.equal((f as { initialValue?: unknown }).initialValue, undefined, `${f.name} has no initial value`)
+  }
+
+  // A document holding strong (legacy) references, deep-frozen: any write by a
+  // helper or validator would throw.
+  const strong = (ref: string) => ({ _type: 'reference', _ref: ref, _key: ref })
+  const freeze = <T,>(value: T): T => {
+    if (value && typeof value === 'object') for (const v of Object.values(value)) freeze(v)
+    return Object.freeze(value)
+  }
+  const document = freeze({
+    _id: 'drafts.homePage',
+    _type: 'homePage',
+    hero: { _type: 'hero', headline: 'Gốm', cta: { _type: 'cta', label: 'Xem', link: { _type: 'link', linkType: 'internal', internalLink: { _type: 'reference', _ref: 'contactPage' } } } },
+    aboutTeaser: { _type: 'teaserSection', headline: 'Câu chuyện', cta: { _type: 'cta', label: 'Câu chuyện', link: { _type: 'link', linkType: 'internal', internalLink: { _type: 'reference', _ref: 'aboutPage' } } } },
+    featuredCollections: { _type: 'featuredCollectionsSection', headline: 'BST', collections: [strong('collection-1')] },
+    featuredProducts: { _type: 'featuredProductsSection', headline: 'SP', products: [strong('product-1')] },
+  })
+  const snapshot = JSON.stringify(document)
+
+  // Every Homepage rule, at every depth, run against the frozen document.
+  const run = (fields: Field[], value: Record<string, unknown> | undefined, path: (string | { _key: string })[]) => {
+    for (const f of fields) {
+      const v = value?.[f.name]
+      for (const { fn } of customs(f.validation)) assert.doesNotThrow(() => fn?.(v, { document, path: [...path, f.name], parent: value }))
+      const nested = f.fields ?? (types.get(f.type)?.fields as Field[] | undefined)
+      if (nested && v && typeof v === 'object' && !Array.isArray(v)) run(nested, v as Record<string, unknown>, [...path, f.name])
+    }
+  }
+  run((homePage as unknown as TypeDef).fields!, document as unknown as Record<string, unknown>, [])
+  for (const kind of ['hero', 'story'] as const) sectionState(kind, kind === 'hero' ? document.hero : document.aboutTeaser)
+  assert.equal(ctaState(document.hero.cta), 'complete', 'a strong reference is a complete raw destination')
+  assert.equal(JSON.stringify(document), snapshot, 'values are unchanged')
+  assert.ok(!('_weak' in document.featuredCollections.collections[0]), 'strong references stay strong')
+
+  // The site reads both strengths the same way: dereferenced with ->, never filtered on _weak.
+  const queries = readFileSync(join(__dirname, '../lib/sanity/queries.ts'), 'utf8')
+  assert.match(queries, /collections\[\]->/)
+  assert.match(queries, /products\[\]->/)
+  assert.doesNotMatch(queries, /_weak|_strengthenOnPublish/)
 })
 
 test('the Homepage holds no store data and no new store queries', () => {

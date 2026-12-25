@@ -1,4 +1,5 @@
 import { defineType, defineField } from 'sanity'
+import { INTERNAL_LINK_TYPES } from '../../../lib/links/cta'
 import { HOME_LIMITS } from '../../../lib/home/sections'
 
 // The Homepage story teaser (stored as `aboutTeaser`). Every field is optional
@@ -67,7 +68,7 @@ export default defineType({
               name: 'internalLink',
               title: 'Trang trong website',
               type: 'reference',
-              to: [{ type: 'product' }, { type: 'collection' }, { type: 'aboutPage' }, { type: 'contactPage' }],
+              to: INTERNAL_LINK_TYPES.map((type) => ({ type })),
               weak: true,
             }),
             defineField({ name: 'page', title: 'Trang cố định', type: 'string' }),

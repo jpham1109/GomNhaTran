@@ -1,4 +1,5 @@
 import { defineType, defineField } from 'sanity'
+import { IMAGE_LIMITS } from '../../lib/home/sections'
 import { validateImageAlt, validateImageAsset } from '../../sanity/imageValidation'
 import type { ValidationContextLike } from '../../sanity/validationPaths'
 
@@ -30,7 +31,7 @@ export default defineType({
       title: 'Chú thích',
       type: 'string',
       description: 'Không bắt buộc. Chỉ hiển thị ở những nơi trình bày ảnh kèm chú thích.',
-      validation: (Rule) => Rule.max(200).error('Chú thích tối đa 200 ký tự.'),
+      validation: (Rule) => Rule.max(IMAGE_LIMITS.caption).error(`Chú thích tối đa ${IMAGE_LIMITS.caption} ký tự.`),
     }),
   ],
   // Internal preview (array item cards in Studio).

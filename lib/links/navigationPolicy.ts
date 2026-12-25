@@ -19,8 +19,10 @@
  * their resolution logic; anything else is left out.
  */
 
+import { CTA_LABEL_MAX, ctaState } from './cta'
 import type {
   PageAvailability,
+  SanityCta,
   SanityInternalRef,
   SanityLink,
   SanityNavItem,
@@ -145,4 +147,21 @@ export function navigableItems(
       item.label.trim() !== '' &&
       isNavigable(item.link, availability),
   )
+}
+
+/**
+ * The CTA to render, or null: a complete CTA (lib/links/cta.ts) whose label
+ * fits CTA_LABEL_MAX and whose link passes the same check as navigation
+ * (isNavigable: URL safety, first-party URLs, link policy, publication).
+ *
+ * This decides only whether the *button* renders. It never decides whether
+ * the section holding it renders: a section that is otherwise complete is
+ * shown without its button (lib/home/sections.ts). Expects GROQ-projected
+ * data; a raw Studio reference is never navigable.
+ */
+export function renderableCta(cta: unknown, availability: PageAvailability | null | undefined): SanityCta | null {
+  if (!cta || typeof cta !== 'object' || ctaState(cta) !== 'complete') return null
+  const { label, link } = cta as SanityCta
+  if (label.trim().length > CTA_LABEL_MAX || !availability) return null
+  return isNavigable(link, availability) ? { label: label.trim(), link } : null
 }

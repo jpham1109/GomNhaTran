@@ -12,10 +12,10 @@
  *   behaviour is unchanged: an image object needs an upload and alt text.
  */
 
-import { hasImageAsset } from '../lib/home/sections'
+import { IMAGE_LIMITS, hasImageAsset } from '../lib/home/sections'
 import type { ValidationContextLike } from './validationPaths'
 
-export const IMAGE_ALT_MAX = 125
+export const IMAGE_ALT_MAX = IMAGE_LIMITS.alt
 
 export const OPTIONAL_IMAGE_DOCUMENT_TYPES: ReadonlySet<string> = new Set(['homePage'])
 
