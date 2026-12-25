@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getHomePage, getPageAvailability, getSiteSettings } from '@/lib/sanity/queries'
 import { buildMetadata } from '@/lib/seo/buildMetadata'
+import { HOMEPAGE_SOURCE, loadHomepage } from '@/lib/home/homepageSource'
 import { SITE_NAME, DESCRIPTOR } from '@/lib/brand'
 import HeroSection from '@/components/sections/HeroSection'
 import FeaturedCollectionsSection from '@/components/sections/FeaturedCollectionsSection'
@@ -8,11 +9,12 @@ import FeaturedProductsSection from '@/components/sections/FeaturedProductsSecti
 import TeaserSection from '@/components/sections/TeaserSection'
 import HomeFallbackSection from '@/components/sections/HomeFallbackSection'
 
-// Fallback copy while no homePage document is published.
+// Fallback copy while the Homepage renders its fallback (HOMEPAGE_SOURCE) or
+// no homePage document is published.
 const FALLBACK_INTRO = 'Handcrafted ceramics from our family studio in Bát Tràng.'
 
 export async function generateMetadata(): Promise<Metadata> {
-	const [page, settings] = await Promise.all([getHomePage(), getSiteSettings()])
+	const [page, settings] = await Promise.all([loadHomepage(HOMEPAGE_SOURCE, getHomePage), getSiteSettings()])
 	return buildMetadata({
 		seo: page?.seo,
 		defaultSeo: settings?.defaultSeo,
@@ -24,7 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
 	// Calls are deduped within this request via React cache() in queries.ts.
-	const page = await getHomePage()
+	// The document is read only after the reviewed Homepage cutover (PR 5).
+	const page = await loadHomepage(HOMEPAGE_SOURCE, getHomePage)
 
 	// The homepage must render before its document is published, so `/` (and
 	// the logo link) never leads to a 404.

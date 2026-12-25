@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { PageAvailability, SanityLink, SanityNavItem } from '../sanity/types'
-import { isNavigable, navigableItems } from './navigationPolicy'
+import { isNavigable, navigableItems, renderableCta } from './navigationPolicy'
 
 const published: PageAvailability = { contactPage: true, aboutPage: true }
 const unpublished: PageAvailability = { contactPage: false, aboutPage: false }
@@ -105,4 +105,26 @@ test('mayLinkToPage is the navigation rule, shared with store links', async () =
   assert.equal(mayLinkToPage('contactPage', { contactPage: 'true' } as never), false, 'only a real true counts')
   assert.equal(mayLinkToPage('aboutPage', { contactPage: true, aboutPage: true }), false, 'hidden by product decision')
   assert.equal(mayLinkToPage('unknown' as never, { contactPage: true, aboutPage: true }), false)
+})
+
+test('renderableCta: only complete, safe, available CTAs with a label within the limit', () => {
+  const cta = (link: SanityLink, label = 'Liên hệ') => ({ _type: 'cta', label, link })
+  const contact = internal('contactPage')
+  assert.deepEqual(renderableCta(cta(contact, '  Liên hệ '), published), { label: 'Liên hệ', link: contact })
+  assert.notEqual(renderableCta(cta(external('https://example.com')), unpublished), null)
+  for (const [name, value, availability] of [
+    ['absent', { _type: 'cta', link: { linkType: 'internal' } }, published],
+    ['no label', { link: contact }, published],
+    ['label too long', cta(contact, 'x'.repeat(31)), published],
+    ['unsafe URL', cta(external('javascript:alert(1)')), published],
+    ['first-party URL', cta(external('https://gomnhatran.com/about')), published],
+    ['unpublished destination', cta(contact), unpublished],
+    ['hidden by policy', cta(internal('aboutPage')), published],
+    ['unknown projected type', cta(internal('blogPost', 'x')), published],
+    ['raw reference (not projected)', cta(malformed({ linkType: 'internal', internalLink: { _type: 'reference', _ref: 'contactPage' } })), published],
+    ['availability unknown', cta(contact), null],
+    ['malformed', 'cta', published],
+  ] as const) {
+    assert.equal(renderableCta(value, availability as PageAvailability | null), null, name)
+  }
 })

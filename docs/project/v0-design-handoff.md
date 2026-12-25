@@ -50,7 +50,13 @@ its status are tracked in `roadmap.md`.
   content is entered and confirmed by the owner in the Studio, gradually, during onboarding.
 - PR 4: preserve drafts; every section except the hero optional; hide merchandise fields
   without destroying values; keep hotspot, alt text and guidance; Studio organized for a
-  nontechnical owner.
+  nontechnical owner. **Implemented as decided on 2026-12-24** (`architecture.md` →
+  "Homepage content model"): incomplete optional sections warn instead of blocking;
+  `aboutTeaser` kept (no migration); story body as plain-text paragraphs (≤ 600); 2–8 craft
+  stages, no `titleVi` before the localization decision; hero image required to publish;
+  store-kind labels and the contact link label application-controlled; Releases and
+  Scheduled drafts off for the discard safeguard; an explicit Homepage rendering switch
+  (`HOMEPAGE_SOURCE`) keeps the fallback until PR 5.
 - Later PRs: preview never exposes drafts or tokens to unauthorized visitors; deprecated
   fields are removed only after verified migration and no remaining queries; without Resend
   the site still offers working direct contact channels; every PR leaves the app functional.

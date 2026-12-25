@@ -95,6 +95,15 @@ Routes must not contain complex data-shaping logic or duplicate presentation log
   site); Studio validation alone is not a security boundary, so site code treats store data
   as possibly malformed and fails closed. Store links go through `storeHref()` with
   `storeLinkTargets()` (never a hand-built `#store-` link).
+- Homepage sections: no page builder; optional sections warn (never block) while incomplete,
+  using `lib/home/sections.ts` for both Studio validation and rendering. Nested fields of
+  optional sections carry no "required" rules. The route reads the `homePage` document only
+  through `HOMEPAGE_SOURCE` (`lib/home/homepageSource.ts`), changed by a reviewed cutover.
+  A section renders when its state is `complete`; its CTA renders only through
+  `renderableCta()`, and an unavailable or disallowed CTA drops only the button, never the
+  section.
+- Hidden or read-only Studio fields are never a runtime safeguard: rendering code decides
+  what is shown. Inactive legacy fields keep their values and carry no rules.
 - The dataset is public: anything published is readable through the API even if the site
   never renders it. Never put confidential information in a published document.
 - Never publish placeholder business information. Store and contact variants are previewed
