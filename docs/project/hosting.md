@@ -17,8 +17,20 @@ and noindex. Owner onboarding is a separate acceptance milestone ("Owner access"
 
 ## Ground rules
 
-- Always confirm the target first: `npx sanity debug` → "Project config" must show
-  `lbkb7v6e` / `production`.
+- Always confirm the target first, and say which case applies:
+  - **Production operations** (backups, migrations, remediation, deletions) need the
+    owner's explicit approval for that specific operation. `npx sanity debug` →
+    "Project config" must show `lbkb7v6e` / `production`, and the command must not
+    override the dataset.
+  - **Isolated tests in `development`** (approved write-based verification only) target it
+    explicitly on every command (`--dataset development`, or a temporary Studio workspace
+    with `dataset: 'development'`), never through `.env.local`, which stays on
+    `production` and is not edited. Before the first write, confirm the project is
+    `lbkb7v6e` and the dataset is `development`, not `production`. Synthetic content only
+    (never copies of production documents or business details); delete it afterwards,
+    restore any temporary configuration, and confirm production's document IDs and
+    revisions are unchanged against a baseline taken before the test.
+  - Anything else (another dataset, a new dataset, a plan change): stop and ask.
 - Back up before any write to the dataset.
 - Dataset scripts use the CLI login (`npx sanity login`, then `--with-user-token`): no API
   token is created, stored, printed or committed.

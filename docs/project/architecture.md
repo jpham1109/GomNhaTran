@@ -211,16 +211,19 @@ Sanity.
 (`storesSection`) and **SEO**. No page builder: fixed slots only.
 
 - **Section states** (`lib/home/sections.ts`, shared by Studio validation and PR 5
-  rendering; accepts raw Studio and GROQ-projected shapes): *absent* (nothing meaningful:
-  blank text, empty lists, images without an upload, an untouched CTA), *incomplete*
-  (started but missing its minimum: a Studio **warning**, not rendered), *invalid* (too
-  long, an uploaded image without alt text, a partial CTA, more than 8 stages: field
+  rendering; accepts raw Studio and GROQ-projected shapes, with identical results):
+  *absent* (nothing meaningful: blank text, empty lists, an image slot without an upload,
+  whatever else it holds, such as alt text alone, an untouched CTA), *incomplete* (started
+  but missing its minimum: a Studio **warning**, not rendered), *invalid* (the section's
+  own content breaks a limit the Studio also enforces: text too long, an uploaded image
+  without alt text or with alt text/caption too long, more than 8 stages: field
   **errors**), *complete* (rendered). Minimum content: hero — headline and image (the only
   required section; drafts save without the image); story — headline, body (paragraphs
   separated by blank lines, ≤ 600) and image; craft — title and 2–8 stages, each with a
   title (text and image optional); brand statement — quote; stores — title (rendering also
   needs at least one eligible store). Nested fields of optional sections carry no
-  "required" rules, so an unfinished stage cannot block publishing.
+  "required" rules, so an unfinished stage cannot block publishing. A section's optional
+  CTA is **not** part of its state.
 - **Images** (`sanity/imageValidation.ts`): alt text is required once an image is
   uploaded. On the Homepage an image slot without an upload counts as empty; other
   documents keep the previous rules. Hotspot stays on every image.
@@ -228,18 +231,36 @@ Sanity.
   neither label nor destination is absent (including the Studio's default
   `linkType: internal`); a partial CTA is an error naming what is missing; only the active
   link type's destination counts (stale values never satisfy it). Navigation links stay
-  strict. A complete CTA to a destination the navigation policy will not link to yet
-  (About, collections, products, our own domain as an external URL) gets a warning; PR 5
-  renders CTAs only through that policy.
+  strict. An internal destination is complete only as a raw reference with a nonblank
+  `_ref` or a projection with a known document type (`INTERNAL_LINK_TYPES`); completeness
+  says nothing about availability. An external address that `getSafeHref` would not render
+  (e.g. `javascript:`) is an error. A complete CTA to a destination the navigation policy
+  will not link to yet (About, collections, products, our own domain as an external URL)
+  gets a warning.
 - **Inactive legacy fields:** `featuredCollections`, `featuredProducts` and the story CTA
   (`aboutTeaser.cta`, Our Story deferred) are hidden and read-only, values kept, with no
   rules and weak references, so neither our rules nor Sanity's built-in checks block
-  publishing. Hidden fields are **not** a runtime safeguard: the legacy route still reads
+  publishing. The weak setting applies to references written from now on; stored strong
+  references stay as they are (Sanity changes a stored reference's strength only when an
+  editor clicks the reference input's mismatch button, and these inputs are never shown;
+  sanity 5.12, re-check after an upgrade). No migration; production currently stores no
+  references in these fields. Hidden fields are **not** a runtime safeguard: the legacy route still reads
   them, which is why the rendering switch below exists.
 - **Shared data:** the Homepage holds no store data. Store names, addresses, hours, notices
   and contact details come from `getStores()`; store-kind labels, the contact link label
   and destination (`storeLinkTargets()`/`storeHref()`) are application-controlled. No
   bilingual fields before the localization decision.
+- **PR 5 rendering requirements** (three separate questions):
+  1. *Can it be published?* Studio field validation, the authority.
+  2. *Does a section render?* Only when `sectionState(kind, projected).status ===
+     'complete'`; invalid content is never rendered partially.
+  3. *Does its button render?* Only when `renderableCta(cta, availability)`
+     (`lib/links/navigationPolicy.ts`) returns a CTA: complete, label ≤ 30 characters,
+     and a link that passes the navigation check (safe URL, not our own domain, policy,
+     publication; unknown availability means no button). Otherwise **only the button is
+     left out**: an otherwise complete Hero is never suppressed because of its CTA.
+  Rendering reads published, projected data only; tests pin both rules
+  (`lib/home/sections.test.ts`, `lib/links/navigationPolicy.test.ts`).
 - **Rendering switch:** `HOMEPAGE_SOURCE` (`lib/home/homepageSource.ts`) is `'fallback'`:
   the route and its metadata never read the `homePage` document, so publishing it changes
   nothing. PR 5 switches it to `'homePage'` with the new rendering, as a reviewed cutover
