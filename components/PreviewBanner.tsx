@@ -31,21 +31,23 @@ export default function PreviewBanner({ state }: { state: Exclude<PreviewState, 
       data-preview-banner={state}
       className="sticky bottom-0 z-50 w-full border-t border-ceramic/30 bg-brick text-ceramic shadow-[0_-4px_16px_rgba(0,0,0,0.18)]"
     >
-      <div className="container-page flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-        <div className="text-sm leading-snug">
-          <p className="font-semibold">{copy.title}</p>
-          {copy.body.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-        <form method="post" action="/api/draft-mode/disable" className="shrink-0">
+      {/* Mobile: title and exit button share the first row, the explanation
+          spans the width below. Wider screens: text left, button right. */}
+      <div className="container-page grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-2.5 text-[0.8125rem] leading-snug sm:gap-x-6 sm:py-3 sm:text-sm">
+        <p className="font-semibold">{copy.title}</p>
+        <form method="post" action="/api/draft-mode/disable" className="sm:row-span-2">
           <button
             type="submit"
-            className="min-h-11 rounded-sm bg-ceramic px-4 py-2 text-sm font-semibold text-brick hover:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ceramic"
+            className="min-h-11 rounded-sm bg-ceramic px-4 py-2 font-semibold text-brick hover:bg-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ceramic"
           >
             Thoát xem trước
           </button>
         </form>
+        <div className="col-span-2 sm:col-span-1">
+          {copy.body.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
       </div>
     </aside>
   )
