@@ -462,13 +462,22 @@ takes effect.
 
 ### Owner access
 
-Owner onboarding is a **separate acceptance milestone**, not part of the cutover
-(`roadmap.md` → "Owner onboarding stage 1"). Current state (2026-12-23): invitations are
-pending and the owner has been asked not to accept until onboarding — Vercel team role
-**Billing** and Sanity role **Administrator** (Administrator is an accepted Free-plan
-limitation). No paid seats.
+Owner onboarding is a **separate acceptance milestone**, not part of the cutover. It has
+two parts (`roadmap.md` → "Owner account onboarding" and "Owner editorial onboarding"):
 
-Onboarding acceptance, before the owner edits:
+- **Account onboarding — done.** The owner has joined the Vercel team and the Sanity
+  project and, with her own account, opened the protected staging site (passing Vercel
+  Authentication) and the hosted Studio (reported by the maintainer 2026-12-25). No paid
+  seats. Her roles are Vercel team role **Billing** and Sanity project role
+  **Administrator** (Administrator is an accepted Free-plan limitation), confirmed by the
+  maintainer 2026-12-25.
+- **Editorial onboarding — after PR 6** (secure draft preview), combining the former
+  stages 1 (edit Homepage and Store drafts) and 2 (preview drafts on staging). The owner
+  may prepare drafts before then (decided 2026-12-25); anything she would publish stays
+  subject to review first. Every item below remains an acceptance requirement.
+
+Editorial onboarding acceptance (drafts may be prepared meanwhile; nothing is published
+without review):
 - [x] The "Discard changes" safeguard for draft-only singletons is in place (required).
       Implemented in PR 4 (`sanity/singletonGuards.ts`, `sanity/studioOptions.ts`).
       **Accepted 2026-12-24** against Sanity 5.12.0 (repeat after every Sanity upgrade):
@@ -486,12 +495,25 @@ Onboarding acceptance, before the owner edits:
       4. A Store draft keeps Sanity's ordinary Discard (verified in `development`: enabled,
          and discarding an unpublished Store draft deleted it after Sanity's usual
          confirmation).
-- [ ] Her Vercel role is confirmed to pass Vercel Authentication on the stable deployment
-      (Billing is what was sent; switch to the free Viewer role if Billing does not), and
-      she can open the staging site and Studio with her own account.
-- [ ] Sanity login works on the hosted Studio; onboarding material covers Unpublish (in
-      the Published view), "Untitled" for unpublished singletons and the ~2 minute
-      propagation delay.
+- [x] She can open the protected staging site and the hosted Studio with her own account
+      (account onboarding, reported 2026-12-25).
+- [x] Her roles are confirmed and recorded above: Vercel **Billing**, Sanity
+      **Administrator** (confirmed by the maintainer 2026-12-25).
+- [ ] Onboarding material covers Unpublish (in the Published view), "Untitled" for
+      unpublished singletons and the ~2 minute propagation delay. (Sanity login on the
+      hosted Studio works: account onboarding.)
+- [ ] The Navigation draft's menu item without a label is fixed (`mainNav[].label`
+      required; `roadmap.md` → "Studio refinements").
+- [ ] A fresh, verified backup is taken before the owner's first edits ("Backups").
+- [ ] Decisions on the remaining Studio actions: Tasks, "Paste document" on singletons and
+      "Untitled" for unpublished singletons (`roadmap.md` → "Studio refinements").
+- [ ] Secure draft preview on staging works for her (PR 6).
+- [ ] Before official Store content is published, the Contact page's existing location
+      and contact details are reconciled against the shared Store records, so the
+      Homepage (which lists eligible Store documents from PR 5) and the Contact page
+      (legacy locations until the locations cutover) do not disagree. Visitor access to
+      the studio is the owner's decision: no Store record may present it as open to
+      visitors unless she confirms it.
 - [x] The Homepage form has been reviewed in the Studio (2026-12-24; read-only on
       production, write-based in `development`): a draft without a hero image saves but
       the image is a blocking error; an uploaded image without alt text is a blocking
