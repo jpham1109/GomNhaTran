@@ -56,7 +56,8 @@ its status are tracked in `roadmap.md`.
   stages, no `titleVi` before the localization decision; hero image required to publish;
   store-kind labels and the contact link label application-controlled; Releases and
   Scheduled drafts off for the discard safeguard; an explicit Homepage rendering switch
-  (`HOMEPAGE_SOURCE`) keeps the fallback until PR 5's reviewed cutover.
+  (`HOMEPAGE_SOURCE`) keeps the fallback until PR 5's reviewed cutover (switched to
+  `homePage` 2026-12-25; the fallback still renders until a Homepage is published).
 - PR 5: the v0 Homepage sections render from the published document by section state
   (`architecture.md` → "Homepage rendering"), with production Navbar and shared chrome;
   decisions of 2026-12-25: paper-toned hero legibility gradient from `lg`; English

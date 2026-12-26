@@ -6,11 +6,17 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { HOMEPAGE_SOURCE, loadHomepage } from './homepageSource'
 
-test('the Homepage renders its fallback until the reviewed cutover (current state)', () => {
-  assert.equal(HOMEPAGE_SOURCE, 'fallback', 'changing the source is a reviewed cutover: update this test with it')
+test('the Homepage reads the published CMS document since the reviewed cutover (current state)', () => {
+  assert.equal(HOMEPAGE_SOURCE, 'homePage', 'changing the source is a reviewed code change: update this test with it')
 })
 
-test('in fallback mode the Homepage document is never read, even if published', async () => {
+test('the contact source switches are unchanged by the Homepage cutover', async () => {
+  const { BUSINESS_CONTACT_SOURCE, LOCATIONS_SOURCE } = await import('../contact/contentSources')
+  assert.equal(LOCATIONS_SOURCE, 'contactPage')
+  assert.equal(BUSINESS_CONTACT_SOURCE, 'contactPage')
+})
+
+test('in fallback mode (the rollback setting) the Homepage document is never read, even if published', async () => {
   let calls = 0
   const published = async () => (calls++, { hero: { headline: 'Published by accident' } })
   assert.equal(await loadHomepage('fallback', published), null)

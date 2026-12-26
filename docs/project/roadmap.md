@@ -21,7 +21,7 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 | 3 | Shared Store documents + business contact details — content model and data foundation, merged (#16); Contact page still renders its legacy sources until the explicit cutovers (`architecture.md` → "Stores and business contact") | ✅ |
 | 4 | Homepage content model — v0 sections in the Studio, optional sections warn instead of blocking, legacy fields hidden, Homepage rendering switch kept on the fallback, "Discard changes" safeguard — merged (#17) (`architecture.md` → "Homepage content model") | ✅ |
 | — | **Owner account onboarding** — the owner joined Vercel and Sanity and opened the protected staging site and the hosted Studio with her own account (reported 2026-12-25; `hosting.md` → "Owner access"). Roles confirmed 2026-12-25: Vercel Billing, Sanity Administrator | ✅ |
-| 5 | Homepage on real CMS data — v0 sections rendered from the published Homepage; the `HOMEPAGE_SOURCE` cutover (`lib/home/homepageSource.ts`) is a separate, reviewed commit | 🔄 |
+| 5 | Homepage on real CMS data — v0 sections rendered from the published Homepage; `HOMEPAGE_SOURCE` switched to `homePage` in a separate, reviewed commit. No Homepage is published yet, so `/` shows the fallback: CMS-rendered production acceptance is pending a reviewed publication | 🔄 |
 | 6 | Secure draft preview | ⬜ |
 | — | **Owner editorial onboarding** — after PR 6 (combines the former stages 1 "edit drafts" and 2 "preview drafts on staging"). Draft preparation may start before it (decided 2026-12-25); publication stays subject to review. Acceptance and status: `hosting.md` → "Owner access" | ⬜ |
 | 7 | Shared Footer (needs visual approval) | ⬜ |
@@ -56,6 +56,13 @@ the pre-merge verification (`rules.md` → "Pre-merge Verification") on every pu
 - ⬜ Verification only: the workflow never writes to the CMS dataset and never deploys
   (Vercel deployments stay with the Vercel Git integration)
 - ⬜ Add a lint step once ESLint exists (see "Design System" list)
+- ⬜ Automated browser smoke test: load `/` (CMS fixtures in a dev-mode job and the
+  production build) and `/contact` at mobile and desktop widths, cold and warm, and fail on
+  any console error, in particular React hydration errors ("Minified React error
+  #418/#423/#425" in production, "Hydration failed" in development). Automates the manual
+  hydration check in the protected preview acceptance (`hosting.md`). Background: a
+  dev-only hydration mismatch seen right after a cold `next dev` start was not
+  reproducible in 81 production loads (diagnostic of 2026-12-25).
 
 Maintainer reproduction of results stays part of the merge process.
 

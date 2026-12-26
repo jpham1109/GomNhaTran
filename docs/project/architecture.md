@@ -10,7 +10,7 @@ The site uses the Next.js App Router under `app/(site)/`.
 
 | Route                 | File                                  |
 | --------------------- | ------------------------------------- |
-| `/`                   | `app/(site)/page.tsx` (renders its fallback until the Homepage cutover: `HOMEPAGE_SOURCE` in `lib/home/homepageSource.ts`) |
+| `/`                   | `app/(site)/page.tsx` (the published Homepage when its hero is complete, otherwise the built-in fallback; `HOMEPAGE_SOURCE` in `lib/home/homepageSource.ts`) |
 | `/about`              | `app/(site)/about/page.tsx` (current, live). Approved future canonical route: `/our-story`, with a permanent redirect from `/about`; not yet implemented. `aboutPage` document type kept |
 | `/collections`        | `app/(site)/collections/page.tsx`     |
 | `/collections/[slug]` | `app/(site)/collections/[slug]/page.tsx` |
@@ -125,7 +125,7 @@ The shared utility lives at `lib/seo/buildMetadata.ts`.
 
 **Store documents** (`store`, Studio "Địa điểm") are the single source for physical
 locations, shared by every consumer: Contact (after the locations cutover), the Homepage
-store list (PR 5, behind the Homepage source switch) and, later, the Footer.
+store list (PR 5, once a Homepage with a complete hero is published) and, later, the Footer.
 
 - **One query, one policy.** `getStores()` (`STORES_QUERY` in `lib/sanity/queries.ts`) is
   the only site query for stores; a test enforces this. `lib/stores/stores.ts` re-applies
@@ -170,11 +170,11 @@ store list (PR 5, behind the Homepage source switch) and, later, the Footer.
   Contact page, and use exactly these functions; the Footer is not connected yet.
 - **Studio.** "Cửa hàng & Liên hệ" holds the Contact page, all stores and "Đủ điều kiện
   hiển thị trên website" (stores that meet the eligibility rules). That list shows
-  eligibility, not actual display. Today nothing from it appears on the site: the Contact
-  page still shows its embedded locations (`LOCATIONS_SOURCE`) and the Homepage still
-  renders its fallback (`HOMEPAGE_SOURCE`). After the Homepage source cutover, published
-  eligible stores appear in the Homepage store list even before the locations cutover;
-  after the locations cutover, also on Contact. Only published versions are ever shown
+  eligibility, not actual display. The Contact page still shows its embedded locations
+  (`LOCATIONS_SOURCE`). Since the Homepage source cutover, published eligible stores
+  appear in the Homepage store list as soon as a Homepage with a complete hero and a
+  complete stores section is published, even before the locations cutover; after the
+  locations cutover, also on Contact. Only published versions are ever shown
   (whether the list also shows unpublished drafts is an onboarding check). Not displayed is not the same as private: see
   "Published means public". New stores start hidden, unconfirmed, not open to
   visitors, with unconfirmed hours, ordered after existing stores. Publishing requires
@@ -191,7 +191,7 @@ the Contact page reads from: `LOCATIONS_SOURCE` (`contactPage` embedded location
 currently `contactPage`, so `/contact` renders exactly as before PR 3 (verified byte-for-byte
 against the pre-PR markup, and again after PR 5). These switches govern the Contact page
 only. The Homepage has its own switch, `HOMEPAGE_SOURCE` (`lib/home/homepageSource.ts`,
-currently `fallback`); when it renders the CMS document, its store list always reads
+`homePage` since the PR 5 cutover); when it renders the CMS document, its store list always reads
 Store documents, whatever `LOCATIONS_SOURCE` says. `LOCATIONS_SOURCE` decides only where
 Homepage store rows link: `/contact` before the locations cutover (when that page may be
 linked to), the store's `/contact#store-<slug>` section after it. The switches are
@@ -199,8 +199,8 @@ independent, so four states are possible:
 
 | `HOMEPAGE_SOURCE` | `LOCATIONS_SOURCE` | Homepage | Contact locations |
 |---|---|---|---|
-| `fallback` (current) | `contactPage` (current) | fallback page, no stores | embedded locations |
-| `homePage` | `contactPage` | Store documents, rows link to `/contact` | embedded locations |
+| `fallback` | `contactPage` | fallback page, no stores | embedded locations |
+| `homePage` (current) | `contactPage` (current) | Store documents, rows link to `/contact` (fallback page until a Homepage with a complete hero is published) | embedded locations |
 | `homePage` | `stores` | Store documents, rows link to their sections | Store documents |
 | `fallback` | `stores` | fallback page, no stores | Store documents |
 
@@ -284,10 +284,12 @@ Sanity.
      left out**: an otherwise complete Hero is never suppressed because of its CTA.
   Rendering reads published, projected data only; tests pin both rules
   (`lib/home/sections.test.ts`, `lib/links/navigationPolicy.test.ts`).
-- **Rendering switch:** `HOMEPAGE_SOURCE` (`lib/home/homepageSource.ts`) is `'fallback'`:
-  the route and its metadata never read the `homePage` document, so publishing it changes
-  nothing. Switching it to `'homePage'` is a separate, reviewed cutover commit after the
-  PR 5 rendering is verified (a test pins the current value).
+- **Rendering switch:** `HOMEPAGE_SOURCE` (`lib/home/homepageSource.ts`) is `'homePage'`
+  since the PR 5 cutover (a reviewed commit after the rendering was verified; a test pins
+  the value). The route and its metadata read the **published** `homePage` document only
+  (no token, no drafts): publishing a Homepage with a complete hero changes the live site,
+  and until then `/` renders the built-in fallback. `'fallback'` remains the rollback
+  setting: the document is then never read.
 
 ---
 

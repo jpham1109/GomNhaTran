@@ -98,7 +98,8 @@ Routes must not contain complex data-shaping logic or duplicate presentation log
 - Homepage sections: no page builder; optional sections warn (never block) while incomplete,
   using `lib/home/sections.ts` for both Studio validation and rendering. Nested fields of
   optional sections carry no "required" rules. The route reads the `homePage` document only
-  through `HOMEPAGE_SOURCE` (`lib/home/homepageSource.ts`), changed by a reviewed cutover.
+  through `HOMEPAGE_SOURCE` (`lib/home/homepageSource.ts`; `homePage` since the PR 5
+  cutover), changed only by a reviewed code change, and only the published perspective.
   A section renders when its state is `complete`; its CTA renders only through
   `renderableCta()`, and an unavailable or disallowed CTA drops only the button, never the
   section. The page and its metadata both use `resolveHomepage()` (`lib/home/homepage.ts`),

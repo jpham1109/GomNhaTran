@@ -508,6 +508,12 @@ without review):
 - [ ] Decisions on the remaining Studio actions: Tasks, "Paste document" on singletons and
       "Untitled" for unpublished singletons (`roadmap.md` → "Studio refinements").
 - [ ] Secure draft preview on staging works for her (PR 6).
+- [ ] Protected preview acceptance includes **hydration-error monitoring**: with the
+      browser console open, cold loads (fresh profile or cleared cache) and warm reloads
+      of the Homepage and Contact page at mobile and desktop widths show no React
+      hydration errors (production: "Minified React error #418/#423/#425"; development:
+      "Hydration failed"). Any occurrence blocks acceptance until explained. Recorded as a
+      future automated browser smoke test (`roadmap.md` → "Continuous Integration").
 - [ ] Before official Store content is published, the Contact page's existing location
       and contact details are reconciled against the shared Store records, so the
       Homepage (which lists eligible Store documents from PR 5) and the Contact page
@@ -522,11 +528,11 @@ without review):
       documents) cause no errors and survive Publish and Unpublish unchanged. Checked: Vietnamese groups and labels in
       page order, hidden merchandise fields and story CTA absent, optional sections
       showing warnings (not errors) while incomplete, Publish enabled for the current
-      draft (not clicked), and image hotspot available. Onboarding material explains
-      that publishing the Homepage does not change the site until the reviewed
-      Homepage cutover (`HOMEPAGE_SOURCE`, after PR 5's rendering); after it, publishing
-      a Homepage with a complete hero changes the live site (after the usual ~2 minute
-      propagation delay).
+      draft (not clicked), and image hotspot available. Since the Homepage source
+      cutover (`HOMEPAGE_SOURCE = 'homePage'`, PR 5), publishing a Homepage with a
+      complete hero changes the live site (after the usual ~2 minute propagation
+      delay); onboarding material must say so, and that publishing stays subject to
+      review. No Homepage is published yet, so the site shows the fallback page.
 - [x] The Store form has been verified interactively (**PR 3 verification**, done
       2026-12-24 in `development` with synthetic content, since deleted). Results: initial
       values hidden, unconfirmed, private, hours unconfirmed, order 10 (first store); slug
@@ -577,6 +583,9 @@ moved to the onboarding milestone ("Owner access"). Keep the list for future cut
       including the deployment URL and branch URL as well as the stable URL.
 - [ ] Logged in: `/` and `/contact` render from the canonical documents; navigation shows
       the contact link; `/about` returns 404 (draft only); no legacy document is shown.
+- [ ] No React hydration errors in the browser console on cold and warm loads of `/` and
+      `/contact` at mobile and desktop widths (production wording: "Minified React error
+      #418/#423/#425").
 - [ ] Indexing: pages and `/studio` carry `noindex, nofollow` (meta tag and
       `X-Robots-Tag` header, e.g. `curl -sI` with a logged-in session cookie, or the
       browser's network panel); `/robots.txt` is `Disallow: /`.
