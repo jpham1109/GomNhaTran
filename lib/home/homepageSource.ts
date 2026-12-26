@@ -29,3 +29,17 @@ export const HOMEPAGE_SOURCE: HomepageSource = 'homePage'
 export async function loadHomepage<T>(source: HomepageSource, load: () => Promise<T | null>): Promise<T | null> {
   return source === 'homePage' ? load() : null
 }
+
+/** Where the Homepage route reads its document and stores: published, or drafts in preview. */
+export type HomepageReader<P, S> = { page: () => Promise<P | null>; stores: () => Promise<S[]> }
+
+/**
+ * The Homepage document and its stores through `reader`, honouring the
+ * switch for published and draft reads alike: with 'fallback' nothing is
+ * read, so preview renders the fallback too. Stores are read only when there
+ * is a document to render them in.
+ */
+export async function readHomepage<P, S>(source: HomepageSource, reader: HomepageReader<P, S>): Promise<{ page: P | null; stores: S[] }> {
+  const page = await loadHomepage(source, reader.page)
+  return { page, stores: page ? await reader.stores() : [] }
+}

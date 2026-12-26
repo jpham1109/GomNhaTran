@@ -7,18 +7,22 @@
  *   NEXT_PUBLIC_SANITY_PROJECT_ID=your_project_id
  *   NEXT_PUBLIC_SANITY_DATASET=production
  *
- * Optional (needed for draft/preview mode):
- *   SANITY_API_READ_TOKEN=your_token
+ * This public client never uses a token. Draft preview reads through the
+ * separate, server-only lib/sanity/draftClient.ts.
  */
 
 import { createClient } from 'next-sanity'
 
+/** The Content Lake API version every site query is written for. */
+export const SANITY_API_VERSION = '2025-01-01'
+
 export const client = createClient({
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
   dataset: process.env.NEXT_PUBLIC_SANITY_DATASET ?? 'production',
-  apiVersion: '2025-01-01',
-  // The public site only ever reads published content. Draft preview (PR 6)
-  // will use a separate, server-only client.
+  apiVersion: SANITY_API_VERSION,
+  // The public site only ever reads published content, without a token.
+  // Draft preview (PR 6) uses a separate, server-only client
+  // (lib/sanity/draftClient.ts) that is never used for public responses.
   perspective: 'published',
   // useCdn: true caches responses at the CDN edge — fast, but up to 60s stale.
   // Set to false during development or when using draft preview mode.
