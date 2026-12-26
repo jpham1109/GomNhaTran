@@ -107,6 +107,6 @@ test('the Draft chip discard entry point is removed: Releases and Scheduled draf
   assert.deepEqual(STUDIO_FEATURES, { releases: { enabled: false }, scheduledDrafts: { enabled: false } })
   const config = readFileSync(join(__dirname, '../sanity.config.ts'), 'utf8')
   assert.match(config, /\.\.\.STUDIO_FEATURES,/)
-  assert.match(config, /actions: documentActions,/)
+  assert.match(config, /actions: withPreviewAction\(documentActions\),/)
   assert.doesNotMatch(config, /releases:|scheduledDrafts:/, 'not overridden in the config')
 })

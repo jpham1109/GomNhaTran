@@ -5,6 +5,7 @@ import { schemaTypes } from './schemas'
 import { structure } from './sanity/structure'
 import { documentActions, newDocumentOptions } from './sanity/singletonGuards'
 import { STUDIO_FEATURES } from './sanity/studioOptions'
+import { withPreviewAction } from './sanity/previewAction'
 
 export default defineConfig({
   basePath: '/studio',
@@ -20,7 +21,9 @@ export default defineConfig({
   ...STUDIO_FEATURES,
   document: {
     newDocumentOptions,
-    actions: documentActions,
+    // Singleton and Store guards, then "Xem trước trên trang web" on
+    // Homepage and Store documents (draft preview, PR 6).
+    actions: withPreviewAction(documentActions),
     // Comments are a paid Sanity feature we don't use; hide the interface.
     comments: { enabled: false },
   },
