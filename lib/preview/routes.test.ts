@@ -83,3 +83,21 @@ test('no preview module uses the shared-access secret or the stock next-sanity r
     assert.doesNotMatch(read(file), /fetchSharedAccess|toggle-preview-access-sharing|validatePreviewUrl|defineEnableDraftMode|vercel-protection-bypass/, file)
   }
 })
+
+test('the preview indicator says what is previewed, that it spans tabs, and how to exit', async () => {
+  const { createElement } = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { default: PreviewBanner } = await import('../../components/PreviewBanner')
+  const active = renderToStaticMarkup(createElement(PreviewBanner, { state: 'active' }))
+  assert.match(active, /lang="vi"/)
+  assert.match(active, /Đang xem trước bản nháp/)
+  assert.match(active, /Chỉ Trang chủ và thông tin Cửa hàng hiển thị bản nháp/)
+  assert.match(active, /mọi thẻ của trình duyệt này/)
+  assert.match(active, /một giờ/)
+  assert.match(active, /<form[^>]* action="\/api\/draft-mode\/disable" method="post"><button type="submit"[^>]*>Thoát xem trước<\/button><\/form>/)
+  const ended = renderToStaticMarkup(createElement(PreviewBanner, { state: 'ended' }))
+  assert.match(ended, /Phiên xem trước đã kết thúc/)
+  assert.match(ended, /nội dung đã xuất bản/)
+  assert.match(ended, /Thoát xem trước/)
+  assert.doesNotMatch(ended, /Đang xem trước bản nháp/)
+})

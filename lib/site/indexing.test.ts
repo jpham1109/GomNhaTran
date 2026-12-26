@@ -44,11 +44,11 @@ test('defaults read SITE_INDEXING from the environment and fail closed', () => {
   }
 })
 
-test('only the root layout and the Studio layout set robots metadata', () => {
+test('only the root layout, the Studio layout and the preview noindex set robots metadata', () => {
   // Next.js merges metadata shallowly: a page-level `robots` would replace the
   // fail-closed policy for that route.
   const appDir = join(__dirname, '../../app')
-  const allowed = new Set(['layout.tsx', 'robots.ts', 'studio/layout.tsx'])
+  const allowed = new Set(['layout.tsx', 'robots.ts', 'studio/layout.tsx', '(site)/layout.tsx'])
   const offenders: string[] = []
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
@@ -62,6 +62,10 @@ test('only the root layout and the Studio layout set robots metadata', () => {
   }
   walk(appDir)
   assert.deepEqual(offenders, [])
+  // The site layout may only make draft-preview renders noindex (PR 6).
+  const site = readFileSync(join(appDir, '(site)/layout.tsx'), 'utf8')
+  assert.equal((site.match(/\brobots:/g) ?? []).length, 1)
+  assert.match(site, /return \(await getPreviewState\(\)\) === 'off' \? \{\} : \{ robots: NOINDEX \}/)
 })
 
 const noindexHeader = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]
