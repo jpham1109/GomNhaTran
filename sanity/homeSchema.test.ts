@@ -186,10 +186,12 @@ test('legacy strong references are preserved: nothing in the schema or our code 
   assert.equal(JSON.stringify(document), snapshot, 'values are unchanged')
   assert.ok(!('_weak' in document.featuredCollections.collections[0]), 'strong references stay strong')
 
-  // The site reads both strengths the same way: dereferenced with ->, never filtered on _weak.
+  // The site never reads the legacy references (PR 5: the Homepage query does
+  // not project them) and never filters any reference on its strength.
   const queries = readFileSync(join(__dirname, '../lib/sanity/queries.ts'), 'utf8')
-  assert.match(queries, /collections\[\]->/)
-  assert.match(queries, /products\[\]->/)
+  const homeQuery = queries.slice(queries.indexOf('export const HOME_PAGE_QUERY'), queries.indexOf('export const getHomePage'))
+  assert.ok(homeQuery.length > 0)
+  assert.doesNotMatch(homeQuery, /featuredCollections|featuredProducts|collections\[\]->|products\[\]->/)
   assert.doesNotMatch(queries, /_weak|_strengthenOnPublish/)
 })
 

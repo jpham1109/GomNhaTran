@@ -14,8 +14,9 @@ import { incompleteSectionWarning } from '../../sanity/homeValidation'
  * documents (getStores()). The featured collection and product sections are
  * hidden until merchandise returns; their stored values are kept.
  *
- * Publishing this document does not change the website until the reviewed
- * Homepage cutover (HOMEPAGE_SOURCE in lib/home/homepageSource.ts, PR 5).
+ * Since the Homepage source cutover (HOMEPAGE_SOURCE in
+ * lib/home/homepageSource.ts, PR 5), publishing this document with a complete
+ * hero changes the live website; until then the site shows its fallback.
  */
 export default defineType({
   name: 'homePage',

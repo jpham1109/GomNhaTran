@@ -462,13 +462,22 @@ takes effect.
 
 ### Owner access
 
-Owner onboarding is a **separate acceptance milestone**, not part of the cutover
-(`roadmap.md` → "Owner onboarding stage 1"). Current state (2026-12-23): invitations are
-pending and the owner has been asked not to accept until onboarding — Vercel team role
-**Billing** and Sanity role **Administrator** (Administrator is an accepted Free-plan
-limitation). No paid seats.
+Owner onboarding is a **separate acceptance milestone**, not part of the cutover. It has
+two parts (`roadmap.md` → "Owner account onboarding" and "Owner editorial onboarding"):
 
-Onboarding acceptance, before the owner edits:
+- **Account onboarding — done.** The owner has joined the Vercel team and the Sanity
+  project and, with her own account, opened the protected staging site (passing Vercel
+  Authentication) and the hosted Studio (reported by the maintainer 2026-12-25). No paid
+  seats. Her roles are Vercel team role **Billing** and Sanity project role
+  **Administrator** (Administrator is an accepted Free-plan limitation), confirmed by the
+  maintainer 2026-12-25.
+- **Editorial onboarding — after PR 6** (secure draft preview), combining the former
+  stages 1 (edit Homepage and Store drafts) and 2 (preview drafts on staging). The owner
+  may prepare drafts before then (decided 2026-12-25); anything she would publish stays
+  subject to review first. Every item below remains an acceptance requirement.
+
+Editorial onboarding acceptance (drafts may be prepared meanwhile; nothing is published
+without review):
 - [x] The "Discard changes" safeguard for draft-only singletons is in place (required).
       Implemented in PR 4 (`sanity/singletonGuards.ts`, `sanity/studioOptions.ts`).
       **Accepted 2026-12-24** against Sanity 5.12.0 (repeat after every Sanity upgrade):
@@ -486,12 +495,31 @@ Onboarding acceptance, before the owner edits:
       4. A Store draft keeps Sanity's ordinary Discard (verified in `development`: enabled,
          and discarding an unpublished Store draft deleted it after Sanity's usual
          confirmation).
-- [ ] Her Vercel role is confirmed to pass Vercel Authentication on the stable deployment
-      (Billing is what was sent; switch to the free Viewer role if Billing does not), and
-      she can open the staging site and Studio with her own account.
-- [ ] Sanity login works on the hosted Studio; onboarding material covers Unpublish (in
-      the Published view), "Untitled" for unpublished singletons and the ~2 minute
-      propagation delay.
+- [x] She can open the protected staging site and the hosted Studio with her own account
+      (account onboarding, reported 2026-12-25).
+- [x] Her roles are confirmed and recorded above: Vercel **Billing**, Sanity
+      **Administrator** (confirmed by the maintainer 2026-12-25).
+- [ ] Onboarding material covers Unpublish (in the Published view), "Untitled" for
+      unpublished singletons and the ~2 minute propagation delay. (Sanity login on the
+      hosted Studio works: account onboarding.)
+- [ ] The Navigation draft's menu item without a label is fixed (`mainNav[].label`
+      required; `roadmap.md` → "Studio refinements").
+- [ ] A fresh, verified backup is taken before the owner's first edits ("Backups").
+- [ ] Decisions on the remaining Studio actions: Tasks, "Paste document" on singletons and
+      "Untitled" for unpublished singletons (`roadmap.md` → "Studio refinements").
+- [ ] Secure draft preview on staging works for her (PR 6).
+- [ ] Protected preview acceptance includes **hydration-error monitoring**: with the
+      browser console open, cold loads (fresh profile or cleared cache) and warm reloads
+      of the Homepage and Contact page at mobile and desktop widths show no React
+      hydration errors (production: "Minified React error #418/#423/#425"; development:
+      "Hydration failed"). Any occurrence blocks acceptance until explained. Recorded as a
+      future automated browser smoke test (`roadmap.md` → "Continuous Integration").
+- [ ] Before official Store content is published, the Contact page's existing location
+      and contact details are reconciled against the shared Store records, so the
+      Homepage (which lists eligible Store documents from PR 5) and the Contact page
+      (legacy locations until the locations cutover) do not disagree. Visitor access to
+      the studio is the owner's decision: no Store record may present it as open to
+      visitors unless she confirms it.
 - [x] The Homepage form has been reviewed in the Studio (2026-12-24; read-only on
       production, write-based in `development`): a draft without a hero image saves but
       the image is a blocking error; an uploaded image without alt text is a blocking
@@ -500,9 +528,11 @@ Onboarding acceptance, before the owner edits:
       documents) cause no errors and survive Publish and Unpublish unchanged. Checked: Vietnamese groups and labels in
       page order, hidden merchandise fields and story CTA absent, optional sections
       showing warnings (not errors) while incomplete, Publish enabled for the current
-      draft (not clicked), and image hotspot available. Onboarding material explains
-      that publishing the Homepage does not change the site until PR 5
-      (`HOMEPAGE_SOURCE`).
+      draft (not clicked), and image hotspot available. Since the Homepage source
+      cutover (`HOMEPAGE_SOURCE = 'homePage'`, PR 5), publishing a Homepage with a
+      complete hero changes the live site (after the usual ~2 minute propagation
+      delay); onboarding material must say so, and that publishing stays subject to
+      review. No Homepage is published yet, so the site shows the fallback page.
 - [x] The Store form has been verified interactively (**PR 3 verification**, done
       2026-12-24 in `development` with synthetic content, since deleted). Results: initial
       values hidden, unconfirmed, private, hours unconfirmed, order 10 (first store); slug
@@ -553,6 +583,9 @@ moved to the onboarding milestone ("Owner access"). Keep the list for future cut
       including the deployment URL and branch URL as well as the stable URL.
 - [ ] Logged in: `/` and `/contact` render from the canonical documents; navigation shows
       the contact link; `/about` returns 404 (draft only); no legacy document is shown.
+- [ ] No React hydration errors in the browser console on cold and warm loads of `/` and
+      `/contact` at mobile and desktop widths (production wording: "Minified React error
+      #418/#423/#425").
 - [ ] Indexing: pages and `/studio` carry `noindex, nofollow` (meta tag and
       `X-Robots-Tag` header, e.g. `curl -sI` with a logged-in session cookie, or the
       browser's network panel); `/robots.txt` is `Disallow: /`.

@@ -56,7 +56,17 @@ its status are tracked in `roadmap.md`.
   stages, no `titleVi` before the localization decision; hero image required to publish;
   store-kind labels and the contact link label application-controlled; Releases and
   Scheduled drafts off for the discard safeguard; an explicit Homepage rendering switch
-  (`HOMEPAGE_SOURCE`) keeps the fallback until PR 5.
+  (`HOMEPAGE_SOURCE`) keeps the fallback until PR 5's reviewed cutover (switched to
+  `homePage` 2026-12-25; the fallback still renders until a Homepage is published).
+- PR 5: the v0 Homepage sections render from the published document by section state
+  (`architecture.md` → "Homepage rendering"), with production Navbar and shared chrome;
+  decisions of 2026-12-25: paper-toned hero legibility gradient from `lg`; English
+  application-controlled labels until localization; Homepage lists eligible Store documents
+  before the locations cutover (links to `/contact`); compact store hours with notices
+  first; text-only craft cards when no stage has an image; legacy Homepage components
+  removed; filled bamboo buttons for the hero and stores CTAs (the fallback keeps its
+  outlined button); whole-row store links named by the store name; a smaller phone size
+  for long brand-statement quotes.
 - Later PRs: preview never exposes drafts or tokens to unauthorized visitors; deprecated
   fields are removed only after verified migration and no remaining queries; without Resend
   the site still offers working direct contact channels; every PR leaves the app functional.

@@ -19,11 +19,11 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 | 2 | Studio foundation (singletons, backups, structure) + protected Vercel staging — merged (#14) and cutover complete 2026-12-23 (`docs/project/hosting.md`) | ✅ |
 | — | **Privacy remediation** — personal contact details in published contact pages replaced with business details (2026-12-22; `docs/project/hosting.md` → "Dataset privacy") | ✅ |
 | 3 | Shared Store documents + business contact details — content model and data foundation, merged (#16); Contact page still renders its legacy sources until the explicit cutovers (`architecture.md` → "Stores and business contact") | ✅ |
-| 4 | Homepage content model — v0 sections in the Studio, optional sections warn instead of blocking, legacy fields hidden, Homepage rendering switch kept on the fallback, "Discard changes" safeguard (`architecture.md` → "Homepage content model") | 🔄 |
-| — | **Owner onboarding stage 1** — edit Homepage and Store drafts. Separate acceptance milestone; requires the "Discard changes" safeguard (✅ accepted 2026-12-24), interactive Store form verification (✅ 2026-12-24), her own-account authentication test, the Navigation label error fixed and the invitation roles settled first (`hosting.md` → "Owner access") | ⬜ |
-| 5 | Homepage on real CMS data — includes the reviewed `HOMEPAGE_SOURCE` cutover (`lib/home/homepageSource.ts`) | ⬜ |
+| 4 | Homepage content model — v0 sections in the Studio, optional sections warn instead of blocking, legacy fields hidden, Homepage rendering switch kept on the fallback, "Discard changes" safeguard — merged (#17) (`architecture.md` → "Homepage content model") | ✅ |
+| — | **Owner account onboarding** — the owner joined Vercel and Sanity and opened the protected staging site and the hosted Studio with her own account (reported 2026-12-25; `hosting.md` → "Owner access"). Roles confirmed 2026-12-25: Vercel Billing, Sanity Administrator | ✅ |
+| 5 | Homepage on real CMS data — v0 sections rendered from the published Homepage; `HOMEPAGE_SOURCE` switched to `homePage` in a separate, reviewed commit. No Homepage is published yet, so `/` shows the fallback: CMS-rendered production acceptance is pending a reviewed publication | 🔄 |
 | 6 | Secure draft preview | ⬜ |
-| — | **Owner onboarding stage 2** — preview drafts on staging | ⬜ |
+| — | **Owner editorial onboarding** — after PR 6 (combines the former stages 1 "edit drafts" and 2 "preview drafts on staging"). Draft preparation may start before it (decided 2026-12-25); publication stays subject to review. Acceptance and status: `hosting.md` → "Owner access" | ⬜ |
 | 7 | Shared Footer (needs visual approval) | ⬜ |
 | 8 | Stores & Contact + contact form delivery | ⬜ |
 | — | **Continuous Integration** — GitHub Actions verification on pull requests (separate engineering task, see below) | ⬜ |
@@ -34,7 +34,8 @@ Verification record: PR 2 (HEAD `884c23b`), independent maintainer verification 
 0 skipped, 6.48 s. A point-in-time record, not a fixed expectation: counts change as tests
 are added.
 
-Immediate goal: PRs 1–4, so the business owner can start entering real Homepage and Store content.
+Immediate goal: PRs 5–6 and owner editorial onboarding. PRs 1–4 are merged: the owner can
+prepare Homepage and Store drafts; publishing stays subject to review.
 Deferred: merchandise taxonomy, variations/SKUs, inventory, collection relationship
 migrations, merchandise-dependent Homepage sections, full Collection and Product pages.
 
@@ -55,6 +56,13 @@ the pre-merge verification (`rules.md` → "Pre-merge Verification") on every pu
 - ⬜ Verification only: the workflow never writes to the CMS dataset and never deploys
   (Vercel deployments stay with the Vercel Git integration)
 - ⬜ Add a lint step once ESLint exists (see "Design System" list)
+- ⬜ Automated browser smoke test: load `/` (CMS fixtures in a dev-mode job and the
+  production build) and `/contact` at mobile and desktop widths, cold and warm, and fail on
+  any console error, in particular React hydration errors ("Minified React error
+  #418/#423/#425" in production, "Hydration failed" in development). Automates the manual
+  hydration check in the protected preview acceptance (`hosting.md`). Background: a
+  dev-only hydration mismatch seen right after a cold `next dev` start was not
+  reproducible in 81 production loads (diagnostic of 2026-12-25).
 
 Maintainer reproduction of results stays part of the merge process.
 
@@ -89,6 +97,18 @@ a complete, polished brand site ready for public launch.
 - ⬜ Contact action constructs `new Resend()` at module scope, which throws when
   `RESEND_API_KEY` is unset; submissions then fail with an unhandled error instead of the
   friendly message (fails closed, no email sent). Fix with the PR 8 delivery work.
+- ⬜ **Duplicate element IDs from inlined logo SVGs** (technical debt, recorded 2026-12-25;
+  pre-existing, not introduced by PR 5). The exported logo variants in `components/icons/`
+  keep Inkscape's element IDs (`svg1`, `defs1`, `layer-MC0`, `path37`–`path39`, and
+  `path1`… in the boxed variant), and SVGR inlines them unchanged (`svgo: false` in
+  `next.config.ts`, to keep the logo's origin transform intact). Every `<Logo>` on a page
+  therefore repeats the same IDs: Navbar and Footer on every route, plus the brand
+  statement seal and image placeholders (`Media`) on the Homepage. Duplicate IDs are
+  invalid HTML and can confuse assistive technology and `getElementById`. No element in
+  these files references an ID (no `url(#…)` or `href="#…"`), so they are inert and can be
+  removed. Fix: strip the `id` attributes from the four exported SVGs (or have the export
+  script omit them) and add a test that no SVG in `components/icons/` contains `id=`;
+  verify the rendered logos are unchanged.
 
 ### Studio refinements (observed 2026-12-17, PR 2 verification; deferred)
 
@@ -101,7 +121,7 @@ with owner onboarding.
 - 🔄 **Validation errors on migrated content** — the Homepage and About errors (an empty
   default CTA) are resolved by PR 4's optional-CTA rules without changing any data (verified
   offline against the post-cutover backup). **Remaining:** the Navigation draft has a menu
-  item without a label (`mainNav[].label` required) — a separate onboarding blocker.
+  item without a label (`mainNav[].label` required) — an editorial onboarding blocker.
 - ✅ **Document titles showed raw data** (e.g. "mainNav: [{link: …}]") — fixed in PR 2:
   all six singletons use fixed Vietnamese preview titles (`SINGLETON_TITLES`).
 - ✅ **Comments disabled** in PR 2 (paid Sanity feature, not needed).
@@ -148,8 +168,9 @@ with owner onboarding.
   intended form recipient; delivery moves server-side in PR 8).
 - ⬜ **Stores and contact cutovers** (after PR 3, each a reviewed code change): owner enters
   and confirms stores and site-wide contact details during onboarding, then
-  `LOCATIONS_SOURCE` → `stores` (with Homepage/Footer store links via `storeHref()` and
-  `storeLinkTargets()`) and
+  `LOCATIONS_SOURCE` → `stores` (Homepage store links already use `storeHref()` and
+  `storeLinkTargets()` since PR 5, so they follow without a Homepage change; a future Footer
+  store list must do the same) and
   `BUSINESS_CONTACT_SOURCE` → `siteSettings`; later retire the Contact page's legacy fields
   after verification (dataset writes need separate approval).
 - ⬜ **Studio labels for Site Settings and Contact Page** — the new PR 3 fields are
