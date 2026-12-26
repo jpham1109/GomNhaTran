@@ -523,8 +523,10 @@ without review):
       page order, hidden merchandise fields and story CTA absent, optional sections
       showing warnings (not errors) while incomplete, Publish enabled for the current
       draft (not clicked), and image hotspot available. Onboarding material explains
-      that publishing the Homepage does not change the site until PR 5
-      (`HOMEPAGE_SOURCE`).
+      that publishing the Homepage does not change the site until the reviewed
+      Homepage cutover (`HOMEPAGE_SOURCE`, after PR 5's rendering); after it, publishing
+      a Homepage with a complete hero changes the live site (after the usual ~2 minute
+      propagation delay).
 - [x] The Store form has been verified interactively (**PR 3 verification**, done
       2026-12-24 in `development` with synthetic content, since deleted). Results: initial
       values hidden, unconfirmed, private, hours unconfirmed, order 10 (first store); slug

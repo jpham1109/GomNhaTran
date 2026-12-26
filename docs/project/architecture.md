@@ -210,8 +210,8 @@ Sanity.
 **Quy trình làm gốm** (`craftProcess`), **Thông điệp** (`brandStatement`), **Cửa hàng**
 (`storesSection`) and **SEO**. No page builder: fixed slots only.
 
-- **Section states** (`lib/home/sections.ts`, shared by Studio validation and PR 5
-  rendering; accepts raw Studio and GROQ-projected shapes, with identical results):
+- **Section states** (`lib/home/sections.ts`, shared by Studio validation and
+  rendering ("Homepage rendering"); accepts raw Studio and GROQ-projected shapes, with identical results):
   *absent* (nothing meaningful: blank text, empty lists, an image slot without an upload,
   whatever else it holds, such as alt text alone, an untouched CTA), *incomplete* (started
   but missing its minimum: a Studio **warning**, not rendered), *invalid* (the section's
@@ -244,8 +244,8 @@ Sanity.
   references stay as they are (Sanity changes a stored reference's strength only when an
   editor clicks the reference input's mismatch button, and these inputs are never shown;
   sanity 5.12, re-check after an upgrade). No migration; production currently stores no
-  references in these fields. Hidden fields are **not** a runtime safeguard: the legacy route still reads
-  them, which is why the rendering switch below exists.
+  references in these fields. Hidden fields are **not** a runtime safeguard; since PR 5 the
+  Homepage query does not project them at all ("Homepage rendering").
 - **Shared data:** the Homepage holds no store data. Store names, addresses, hours, notices
   and contact details come from `getStores()`; store-kind labels, the contact link label
   and destination (`storeLinkTargets()`/`storeHref()`) are application-controlled. No
@@ -263,8 +263,78 @@ Sanity.
   (`lib/home/sections.test.ts`, `lib/links/navigationPolicy.test.ts`).
 - **Rendering switch:** `HOMEPAGE_SOURCE` (`lib/home/homepageSource.ts`) is `'fallback'`:
   the route and its metadata never read the `homePage` document, so publishing it changes
-  nothing. PR 5 switches it to `'homePage'` with the new rendering, as a reviewed cutover
-  (a test pins the current value).
+  nothing. Switching it to `'homePage'` is a separate, reviewed cutover commit after the
+  PR 5 rendering is verified (a test pins the current value).
+
+---
+
+## Homepage rendering (PR 5)
+
+`/` renders the v0 Homepage from the projected `homePage` document, decided once per
+request by a pure view model and shared by the page and its metadata.
+
+- **Pipeline** (`app/(site)/page.tsx`): source switch → `getHomePage()` (published, canonical
+  ID, `homePage` tag) → `resolveHomepage(page, { availability, stores, locationsSource,
+  today })` (`lib/home/homepage.ts`) → section components (`components/sections/Home*`), or
+  the built-in fallback. `getStores()` and `getPageAvailability()` are read alongside;
+  stores only when there is a document. React `cache()` dedupes the loader between the page
+  and `generateMetadata`. The view model does no fetching, caching, authentication or
+  draft-mode work, so PR 6 preview can feed it a draft through the same pipeline.
+- **Query** (`HOME_PAGE_QUERY`): exactly the rendered fields — hero (eyebrow, headline,
+  subheadline, image, CTA), story (eyebrow, headline, body, image, detail image), craft
+  (eyebrow, title, intro, stages with `_key`, title, body, image), brand statement, stores
+  section copy, SEO. The legacy featured sections and the story CTA are **not projected**,
+  so they can never render; their schema fields and stored values are untouched. Types
+  (`SanityHome*` in `lib/sanity/types.ts`) are nullable: a published document may hold any
+  subset. Tests evaluate the query with groq-js (a declared dev dependency, at the version
+  Sanity resolves) against an in-memory dataset (`lib/sanity/homeQuery.test.ts`).
+- **Eligibility:** `sectionState()` alone. No document, or a hero that is not complete,
+  renders the fallback (the page exists before content does). Each optional section renders
+  only when complete, and the route renders a section only when the view model includes
+  it, so incomplete content leaves no heading, container or spacing. The stores section
+  also needs at least one eligible store.
+- **Normalization:** blank or whitespace-only text becomes null; an image renders only with
+  an upload and alt text; unstarted craft stages are dropped; the story body splits on blank
+  lines; quotation marks the editor typed around the brand statement are removed (the page
+  adds them). Craft image frames appear only when at least one stage has an image (others
+  then show the brand seal); otherwise the cards are text-only.
+- **CTAs:** the hero CTA renders only via `renderableCta()` and `SmartLink`; when it fails
+  only the button is left out. The stores button ("Visit our stores") and the store-kind
+  group labels are application-controlled (English, like the Contact page, until the
+  localization decision); the button links to `/contact` only while that page may be
+  linked to.
+- **Stores:** only `getStores()`; links only via `storeLinkTargets()` and `storeHref()`.
+  Before the locations cutover (`LOCATIONS_SOURCE = 'contactPage'`) rows link to `/contact`
+  when it is published, otherwise nowhere; after it, to their `/contact#store-…` sections,
+  with no Homepage change. Both Contact source switches are unchanged, so in the
+  transition the Homepage may list Store documents while Contact still shows its embedded
+  locations: reconcile them before official Store content is published (`hosting.md` →
+  "Owner access"). Rows show the name, the address (private locations: the area label
+  only), a visit-status label when not simply open, active closures ("Closed today") and
+  changed hours first, then the confirmed regular week compactly ("Every day …", or
+  merged day ranges), labelled "Regular hours" while an exception applies. Labels and this
+  precedence live in `lib/stores/storePresentation.ts`, shared with the Contact store list.
+  Notices are evaluated on `vietnamDate()` (Asia/Ho_Chi_Minh) at render time, within the
+  60-second revalidation window.
+  A linked row is one focus target; its accessible name is the visible store name only
+  (`aria-labelledby`), so the hours and notices inside it are not read as link text.
+- **Metadata** (`homepageMetadataInput()`): fallback — the fallback intro, ignoring the
+  unrendered document's SEO; CMS — page SEO, then the hero subheadline (description) and
+  hero image (social image), then site defaults.
+- **Hero legibility:** from `lg` the copy sits over the full-bleed photograph with the
+  paper-toned `hero-scrim` (`app/globals.css`): 94% paper across the copy column, fading
+  over 24rem. Worst case (black under the copy) keeps every text colour at AA (≥ 5.0:1).
+  Below `lg` the copy sits above the image on paper. The hero image animates scale only,
+  never opacity, so it stays eligible for LCP.
+- **Brand statement:** a `figure` with `blockquote` and `figcaption`; the seal is decorative
+  (`aria-hidden`). Quotes over 120 characters (of 200) step down below `sm` to 1.75rem at
+  line-height 1.32, so a maximum-length Vietnamese quote does not run to eleven narrow lines
+  at 320px; shorter quotes and all quotes from `sm` keep the display size.
+- **Story images:** the detail image's 8px frame is the page colour, so below `lg` it
+  overhangs the column by its own width; the visible photographs then span the content
+  column evenly. From `lg` the composition sits in its grid column unchanged.
+- **Language:** editor text carries no `lang` attribute (localization undecided); Homepage
+  headings use the Vietnamese-safe line heights regardless.
 
 ---
 
@@ -300,10 +370,19 @@ tokens; without that, tailwind-merge reads `text-h3` as a color and drops it nex
 
 ### Development fixtures
 
-`lib/dev/` holds development-only fixtures. `/collections?fixture=<name>` swaps in
-`lib/dev/collectionFixtures.ts` when `NODE_ENV !== 'production'` via a dynamic import;
-production builds never read `searchParams` (the route stays static) and contain no
+`lib/dev/` holds development-only fixtures. `/collections?fixture=<name>`,
+`/contact?fixture=<name>` and `/?fixture=<name>` swap in `lib/dev/collectionFixtures.ts`,
+`storeFixtures.ts` and `homeFixtures.ts` when `NODE_ENV !== 'production'` via a dynamic
+import; production builds never read `searchParams` (the routes stay static) and contain no
 fixture data. Fixtures never write to Sanity.
+
+Homepage fixtures (`lib/dev/homeFixtures.ts`, listed at the top of the file) combine a
+document (`missing`, `hero-incomplete`, `hero-invalid`, `hero-only`, `complete`,
+`optional-incomplete`, `optional-invalid`, `images-none`, `images-mixed`, `cta-hidden`,
+`cta-unsafe`, `cta-external`, `cta-contact`, `hero-light`, `hero-dark`, `hero-busy`,
+`long-vi`) with `&stores=none|one|many`, `&contact=off` (Contact unpublished) and
+`&locations=stores` (links after the locations cutover). Content is fictional and marked
+"ví dụ"; images are generated SVG placeholders.
 
 ## Logo Asset Pipeline
 

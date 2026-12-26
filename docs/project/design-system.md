@@ -20,9 +20,9 @@
 | Layout rhythm (container, gutter, section space) | Site-wide | ✅ Utilities in `globals.css`; used on `/collections` only |
 | Motion (reveal, intro rise, `ease-calm`, reduced motion) | Site-wide | ✅ In `globals.css`; reduced-motion override is global |
 | Focus-visible ring | Site-wide | ✅ Global (`currentColor`, bamboo on paper) |
-| Paper ground | All content pages | 🔄 `/collections` only (`surface-paper` on its `<main>`) |
+| Paper ground | All content pages | 🔄 `/collections` and `/` (`surface-paper` on their `<main>`) |
 | Collections index `/collections` | v0 design | ✅ Implemented |
-| Homepage | v0 design | ⬜ Needs migration — still canvas ground, pre-design sections |
+| Homepage | v0 design | 🔄 Implemented in PR 5 behind `HOMEPAGE_SOURCE` (paper ground, v0 sections); live after the reviewed cutover and a published Homepage |
 | Contact page | Paper ground, form treatment TBD | ⬜ Needs migration — still EditorialPanel on canvas |
 | Collection detail, Product, Our Story | v0 final export (2026-12-04) | ⬜ Designed; needs migration (Our Story is live at `/about`; approved future route `/our-story`) |
 | Navbar (shared chrome) | v0 header (ivory, wordmark lockup) | ✅ Implemented (PR 4) — ivory `surface-paper` on every page; no shrink-on-scroll by decision |
@@ -373,7 +373,7 @@ Panels must never fully cover the canvas. The green background must always remai
 | -------- | ------- | ------------ | ------------- | ------- |
 | `--container-page` | 90rem | 90rem | 90rem | `container-page` (max width + centered + gutter) |
 | `--gutter` | 1.25rem (20px) | 2rem | 3rem | `px-gutter` |
-| `--section-space` | 6rem | 8rem | 11rem | `section-y` (top + bottom), `section-b` (bottom only) |
+| `--section-space` | 4rem | 8rem | 11rem | `section-y` (top + bottom), `section-b` (bottom only) |
 
 - Desktop layouts use a 12-column grid (`lg:grid-cols-12`) with asymmetric spans, e.g. a
   7-column title against a 4-column lead paragraph starting at column 9.
