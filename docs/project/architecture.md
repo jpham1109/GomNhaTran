@@ -124,7 +124,8 @@ The shared utility lives at `lib/seo/buildMetadata.ts`.
 ## Stores and business contact (PR 3)
 
 **Store documents** (`store`, Studio "Địa điểm") are the single source for physical
-locations, shared by every consumer (Contact now; Homepage and Footer later).
+locations, shared by every consumer: Contact (after the locations cutover), the Homepage
+store list (PR 5, behind the Homepage source switch) and, later, the Footer.
 
 - **One query, one policy.** `getStores()` (`STORES_QUERY` in `lib/sanity/queries.ts`) is
   the only site query for stores; a test enforces this. `lib/stores/stores.ts` re-applies
@@ -165,12 +166,16 @@ locations, shared by every consumer (Contact now; Homepage and Footer later).
   the Contact page may be linked to (published, via `getPageAvailability()` and the
   navigation policy's `mayLinkToPage()`), `LOCATIONS_SOURCE` is `stores`, and the store
   is among the eligible stores the page renders. Otherwise `/contact` when that page is
-  available, or no link. No consumer outside the Contact page is connected yet.
+  available, or no link. The Homepage store rows (PR 5) are the only consumer outside the
+  Contact page, and use exactly these functions; the Footer is not connected yet.
 - **Studio.** "Cửa hàng & Liên hệ" holds the Contact page, all stores and "Đủ điều kiện
   hiển thị trên website" (stores that meet the eligibility rules). That list shows
-  eligibility, not actual display: nothing from it appears on the site until the locations
-  cutover, and then only published versions (whether the list also shows unpublished
-  drafts is an onboarding check). Not displayed is not the same as private: see
+  eligibility, not actual display. Today nothing from it appears on the site: the Contact
+  page still shows its embedded locations (`LOCATIONS_SOURCE`) and the Homepage still
+  renders its fallback (`HOMEPAGE_SOURCE`). After the Homepage source cutover, published
+  eligible stores appear in the Homepage store list even before the locations cutover;
+  after the locations cutover, also on Contact. Only published versions are ever shown
+  (whether the list also shows unpublished drafts is an onboarding check). Not displayed is not the same as private: see
   "Published means public". New stores start hidden, unconfirmed, not open to
   visitors, with unconfirmed hours, ordered after existing stores. Publishing requires
   owner confirmation (blocking validation). Delete and Duplicate are removed: a store is
@@ -184,15 +189,33 @@ email is display-only; the inquiry recipient is never stored in Sanity.
 the Contact page reads from: `LOCATIONS_SOURCE` (`contactPage` embedded locations →
 `stores`) and `BUSINESS_CONTACT_SOURCE` (`contactPage` fields → `siteSettings`). Both are
 currently `contactPage`, so `/contact` renders exactly as before PR 3 (verified byte-for-byte
-against the pre-PR markup). There is no fallback between sources: after a cutover, zero
+against the pre-PR markup, and again after PR 5). These switches govern the Contact page
+only. The Homepage has its own switch, `HOMEPAGE_SOURCE` (`lib/home/homepageSource.ts`,
+currently `fallback`); when it renders the CMS document, its store list always reads
+Store documents, whatever `LOCATIONS_SOURCE` says. `LOCATIONS_SOURCE` decides only where
+Homepage store rows link: `/contact` before the locations cutover (when that page may be
+linked to), the store's `/contact#store-<slug>` section after it. The switches are
+independent, so four states are possible:
+
+| `HOMEPAGE_SOURCE` | `LOCATIONS_SOURCE` | Homepage | Contact locations |
+|---|---|---|---|
+| `fallback` (current) | `contactPage` (current) | fallback page, no stores | embedded locations |
+| `homePage` | `contactPage` | Store documents, rows link to `/contact` | embedded locations |
+| `homePage` | `stores` | Store documents, rows link to their sections | Store documents |
+| `fallback` | `stores` | fallback page, no stores | Store documents |
+
+In the second state the two pages can disagree, because they read different sources:
+reconcile the Contact page's embedded locations with the Store documents before official
+Store content is published (`hosting.md` → "Owner access"). There is no fallback between sources: after a cutover, zero
 eligible stores means no locations, and a cleared site-settings field shows nothing; legacy
 values never reappear. Each cutover is its own reviewed code change (tests pin the current
 values), after:
 1. the owner has entered and confirmed the content in the Studio (stores published and
    eligible; site settings published with the public contact details);
 2. a backup, and verification on protected staging;
-3. for locations, Homepage/Footer links switching to `storeHref()` with
-   `storeLinkTargets()` in the same change.
+3. for locations, every store link going through `storeHref()` with
+   `storeLinkTargets()`. The Homepage already does (PR 5), so the locations cutover needs
+   no Homepage change; a Footer store list, if added, must do the same.
 Retiring `contactPage.locations` and the Contact page's contact fields comes later, after
 verified cutover and once no query reads them (separate approval for any dataset write).
 
@@ -312,12 +335,19 @@ request by a pure view model and shared by the page and its metadata.
   "Owner access"). Rows show the name, the address (private locations: the area label
   only), a visit-status label when not simply open, active closures ("Closed today") and
   changed hours first, then the confirmed regular week compactly ("Every day …", or
-  merged day ranges), labelled "Regular hours" while an exception applies. Labels and this
+  merged day ranges), labelled "Regular hours" while an exception applies. Rows are
+  grouped by kind but keep the shared store order (`compareStores()`: `displayOrder`, then
+  name, then `_id`): groups appear in the order of each kind's first store, and rows keep
+  that order within their group, so a kind's later stores join its group even when another
+  kind's store comes between them overall. Labels and this
   precedence live in `lib/stores/storePresentation.ts`, shared with the Contact store list.
   Notices are evaluated on `vietnamDate()` (Asia/Ho_Chi_Minh) at render time, within the
   60-second revalidation window.
   A linked row is one focus target; its accessible name is the visible store name only
-  (`aria-labelledby`), so the hours and notices inside it are not read as link text.
+  (`aria-labelledby`), so the hours and notices inside it are not read as link text. The
+  label's element ID is `home-` plus the store's public anchor ID (`home-store-<slug>`):
+  built from a validated slug, unique per row (one store per slug), and never equal to a
+  Contact section ID.
 - **Metadata** (`homepageMetadataInput()`): fallback — the fallback intro, ignoring the
   unrendered document's SEO; CMS — page SEO, then the hero subheadline (description) and
   hero image (social image), then site defaults.

@@ -11,8 +11,12 @@ import type { HomeStoreGroupView, HomeStoreRowView } from '@/lib/home/homepage'
 // name only (aria-labelledby), so the schedule and notices inside the row are
 // not read out as the link text.
 
-/** A DOM id for the row's name, from the store id. */
-const nameId = (store: HomeStoreRowView) => `home-store-${store.id.replace(/[^A-Za-z0-9_-]/g, '-')}`
+/**
+ * The element ID of the row's name: the store's validated, unique public anchor
+ * ID with a `home-` prefix, so it can never repeat between rows or equal a
+ * Contact page section ID.
+ */
+const nameId = (store: HomeStoreRowView) => `home-${store.anchorId}`
 
 function StoreRowBody({ store }: { store: HomeStoreRowView }) {
   const { visit } = store

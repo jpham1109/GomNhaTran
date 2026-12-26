@@ -75,12 +75,41 @@ test('a linked row is one focus target named by the visible store name only', ()
   const links = [...html.matchAll(/<a [^>]*>/g)].map((m) => m[0])
   assert.equal(links.length, 1, 'one link per row')
   const labelledBy = links[0].match(/aria-labelledby="([^"]+)"/)?.[1]
-  assert.equal(labelledBy, 'home-store-store-with-dots', 'a valid id derived from the store id')
+  assert.equal(labelledBy, 'home-store-n', 'the store anchor ID (store-<slug>) with a home- prefix')
   const named = html.match(new RegExp(`<p id="${labelledBy}"[^>]*>([^<]*)</p>`))?.[1]
   assert.equal(named, 'Cửa hàng N', 'the name is exactly the visible store name, not the schedule or notices')
   assert.equal((html.match(/ id="/g) ?? []).length, 1)
   assert.doesNotMatch(links[0], /aria-label=/)
   assert.match(html, /Chỉ mở buổi sáng\./, 'the notice is still shown in the row')
+})
+
+test('Sanity IDs that differ only in punctuation never share a label ID', () => {
+  // The earlier scheme mapped every non [A-Za-z0-9_-] character of the _id to
+  // "-", so these three IDs all became "home-store-store-a".
+  const html = render([
+    storeRecord({ _id: 'store.a', slug: 'cua-hang-mot', name: 'Cửa hàng Một', displayOrder: 1 }),
+    storeRecord({ _id: 'store-a', slug: 'cua-hang-hai', name: 'Cửa hàng Hai', displayOrder: 2 }),
+    storeRecord({ _id: 'store a', slug: 'xuong-ba', name: 'Xưởng Ba', kind: 'studio', displayOrder: 3 }),
+  ])
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
+  assert.deepEqual(ids, ['home-store-cua-hang-mot', 'home-store-cua-hang-hai', 'home-store-xuong-ba'])
+  assert.equal(new Set(ids).size, ids.length, 'every element ID is unique')
+  const references = [...html.matchAll(/aria-labelledby="([^"]+)"/g)].map((m) => m[1])
+  assert.deepEqual(references, ids, 'each link references its own row name')
+  for (const [id, name] of [['home-store-cua-hang-mot', 'Cửa hàng Một'], ['home-store-cua-hang-hai', 'Cửa hàng Hai'], ['home-store-xuong-ba', 'Xưởng Ba']]) {
+    assert.equal(html.match(new RegExp(`<p id="${id}"[^>]*>([^<]*)</p>`))?.[1], name)
+  }
+  assert.ok(ids.every((id) => !/^store-/.test(id)), 'never equal to a Contact page section ID')
+})
+
+test('two documents with the same slug render one row, so one label ID', () => {
+  const html = render([
+    storeRecord({ _id: 'store.dup', slug: 'trung', name: 'Cửa hàng A', displayOrder: 1 }),
+    storeRecord({ _id: 'store-dup', slug: 'trung', name: 'Cửa hàng B', displayOrder: 2 }),
+  ])
+  assert.deepEqual([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]), ['home-store-trung'])
+  assert.match(html, />Cửa hàng A</)
+  assert.doesNotMatch(html, />Cửa hàng B</, 'the first store in display order wins, as on Contact')
 })
 
 test('unlinked rows carry no aria-labelledby', () => {

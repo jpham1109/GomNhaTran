@@ -11,7 +11,8 @@ import {
 
 /**
  * A physical location of the business (boutique or studio), shared by every
- * page that shows stores (Contact now; Homepage and Footer later).
+ * page that shows stores (Contact after the locations cutover, the Homepage
+ * store list, later the Footer).
  *
  * The site lists a store only when it is published, shown on the website,
  * confirmed by the owner and has a valid slug (lib/stores/stores.ts). Hours

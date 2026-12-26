@@ -36,8 +36,9 @@ export function resolveContactLocations(
  * Otherwise a store links to /contact when that page is available (the agreed
  * fallback), or nowhere.
  *
- * No Homepage or Footer consumer is connected yet (that happens with the
- * locations cutover).
+ * Consumers: the Contact page and the Homepage store rows (PR 5). Before the
+ * locations cutover Homepage rows link to /contact; after it, to their
+ * sections, with no Homepage change. The Footer is not connected yet.
  */
 export function storeLinkTargets({
   source,

@@ -1,7 +1,8 @@
 /**
  * Which stores the site shows, in what order, and with which details.
  *
- * One policy for every consumer (Contact now; Homepage and Footer later):
+ * One policy for every consumer (the Contact page after the locations
+ * cutover, the Homepage store list, later the Footer):
  *  - Eligible: published (the site client reads the published perspective),
  *    shown on the website, confirmed by the owner, with a valid slug, a name
  *    and a known kind. The query filters the same way; this module re-checks,

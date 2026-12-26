@@ -71,6 +71,12 @@ export type HomeStatementView = { quote: string; attribution: string | null }
 
 export type HomeStoreRowView = {
   id: string
+  /**
+   * The store's public anchor ID (PublicStore.anchorId, `store-<slug>`): from a
+   * validated slug and unique per row, because selectPublicStores() keeps one
+   * store per slug. Used for element IDs, never to build links.
+   */
+  anchorId: string
   name: string
   /** The address, or the area label for private locations (which never expose an address). */
   place: string | null
@@ -152,12 +158,16 @@ function resolveStores(section: Record<string, unknown>, context: HomepageContex
   const stores = Array.isArray(context.stores) ? context.stores : []
   if (stores.length === 0) return null
   const targets = storeLinkTargets({ source: context.locationsSource, availability: context.availability, stores })
-  // Groups follow the display order: a kind's group sits where its first store does.
+  // Grouping keeps the shared display order (compareStores(): displayOrder, then
+  // name, then _id). Groups appear in the order of their kind's first store, and
+  // within a group stores keep that order. A kind's later stores join its group
+  // even when another kind's store comes between them in the overall order.
   const byKind = new Map<StoreKind, HomeStoreRowView[]>()
   for (const store of stores) {
     const rows = byKind.get(store.kind) ?? []
     rows.push({
       id: store.id,
+      anchorId: store.anchorId,
       name: store.name,
       place: store.address ?? store.areaLabel,
       href: storeHref(store.slug, targets),

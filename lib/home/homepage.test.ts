@@ -309,6 +309,27 @@ test('stores are grouped by kind in display order, with application-controlled l
   assert.equal(one.groups[0].label, 'Boutique')
 })
 
+test('group order follows each kind\'s first store; rows keep the shared display order', () => {
+  // Overall order (compareStores): Studio X (0), Boutique M (1), Studio Y (2),
+  // then Boutique N and Boutique O without a valid displayOrder, by name.
+  const ordered = selectPublicStores([
+    storeRecord({ _id: 'o', name: 'Boutique O', slug: 'o', displayOrder: null }),
+    storeRecord({ _id: 'y', name: 'Studio Y', slug: 'y', kind: 'studio', displayOrder: 2 }),
+    storeRecord({ _id: 'n', name: 'Boutique N', slug: 'n', displayOrder: -1 }),
+    storeRecord({ _id: 'm', name: 'Boutique M', slug: 'm', displayOrder: 1 }),
+    storeRecord({ _id: 'x', name: 'Studio X', slug: 'x', kind: 'studio', displayOrder: 0 }),
+  ])
+  const stores = cms(resolveHomepage(fullPage(), context({ stores: ordered }))).stores!
+  assert.deepEqual(
+    stores.groups.map((g) => [g.kind, g.stores.map((s) => s.name)]),
+    [
+      ['studio', ['Studio X', 'Studio Y']],
+      ['boutique', ['Boutique M', 'Boutique N', 'Boutique O']],
+    ],
+  )
+  assert.deepEqual(stores.groups.flatMap((g) => g.stores.map((s) => s.anchorId)), ['store-x', 'store-y', 'store-m', 'store-n', 'store-o'])
+})
+
 test('hidden and unconfirmed stores never appear; private locations show their area, not an address', () => {
   const stores = cms(resolveHomepage(fullPage(), context())).stores!
   const rows = stores.groups.flatMap((g) => g.stores)

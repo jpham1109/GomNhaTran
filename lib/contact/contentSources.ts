@@ -1,6 +1,13 @@
 /**
  * Explicit source switches for the transition from the Contact page's own
- * fields to shared, site-wide data (PR 3).
+ * fields to shared, site-wide data (PR 3). They govern the Contact page only.
+ *
+ * The Homepage has its own switch, HOMEPAGE_SOURCE (lib/home/homepageSource.ts).
+ * When it renders the CMS document, the Homepage store list reads Store
+ * documents regardless of LOCATIONS_SOURCE, which then decides only where its
+ * rows link (/contact before the locations cutover, the store's section after
+ * it). In that transitional state the two pages may read different sources:
+ * reconcile them before official Store content is published.
  *
  * Each switch is changed only by a reviewed code change (a "cutover"), never
  * by content: before cutover the site renders exactly what it rendered
@@ -20,7 +27,8 @@ export const BUSINESS_CONTACT_SOURCE: BusinessContactSource = 'contactPage'
  * Locations on the Contact page. Before cutover: the Contact page's embedded
  * `locations`, rendered exactly as before. After cutover: only eligible Store
  * documents; none eligible means no locations are shown (the embedded
- * locations never reappear).
+ * locations never reappear). Elsewhere it decides only whether store links
+ * may point at Contact store sections (storeLinkTargets()).
  */
 export type LocationsSource = 'contactPage' | 'stores'
 export const LOCATIONS_SOURCE: LocationsSource = 'contactPage'
