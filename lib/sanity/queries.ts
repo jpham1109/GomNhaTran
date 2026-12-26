@@ -28,7 +28,7 @@ import { STORE_ORDER_GROQ, selectPublicStores, type PublicStore, type StoreRecor
 import type {
   SanitySiteSettings,
   SanityNavigation,
-  SanityLegacyHomePage,
+  SanityHomePage,
   SanityProduct,
   SanityCollection,
   SanityCollectionPreview,
@@ -169,10 +169,17 @@ export const getPageAvailability = cache(async function getPageAvailability(): P
 })
 
 // ── Home Page ──────────────────────────────────────────────────────────────
+//
+// Exactly what the Homepage renders (lib/home/homepage.ts), nothing more. Not
+// projected, so they can never render: the legacy featured collections and
+// products (merchandise is deferred) and the story teaser's legacy CTA. Their
+// schema fields and stored values are kept (schemas/documents/homePage.ts).
+// Store details are not part of the document: they come from getStores().
 
 export const HOME_PAGE_QUERY = `
   *[_id == "${SINGLETON_IDS.homePage}" && _type == "homePage"][0] {
     "hero": hero {
+      eyebrow,
       headline,
       subheadline,
       "image": image {
@@ -182,39 +189,40 @@ export const HOME_PAGE_QUERY = `
         ${CTA_FIELDS}
       }
     },
-    "featuredCollections": featuredCollections {
-      headline,
-      "collections": collections[]-> {
-        title,
-        "slug": slug.current,
-        description,
-        ${COLLECTION_COVER}
-      }
-    },
-    "featuredProducts": featuredProducts {
-      headline,
-      "products": products[]-> {
-        title,
-        "slug": slug.current,
-        "image": images[0] {
-          ${IMAGE_FIELDS}
-        },
-        "pricing": pricing {
-          price,
-          compareAtPrice,
-          currency
-        },
-        inStock
-      }
-    },
     "aboutTeaser": aboutTeaser {
+      eyebrow,
       headline,
       body,
       "image": image {
         ${IMAGE_FIELDS}
       },
-      "cta": cta {
-        ${CTA_FIELDS}
+      "detailImage": detailImage {
+        ${IMAGE_FIELDS}
+      }
+    },
+    "craftProcess": craftProcess {
+      eyebrow,
+      title,
+      intro,
+      "stages": stages[] {
+        _key,
+        title,
+        body,
+        "image": image {
+          ${IMAGE_FIELDS}
+        }
+      }
+    },
+    "brandStatement": brandStatement {
+      quote,
+      attribution
+    },
+    "storesSection": storesSection {
+      eyebrow,
+      title,
+      intro,
+      "image": image {
+        ${IMAGE_FIELDS}
       }
     },
     "seo": seo {
@@ -223,8 +231,8 @@ export const HOME_PAGE_QUERY = `
   }
 `
 
-export const getHomePage = cache(async function getHomePage(): Promise<SanityLegacyHomePage | null> {
-  return sanityFetch<SanityLegacyHomePage | null>({
+export const getHomePage = cache(async function getHomePage(): Promise<SanityHomePage | null> {
+  return sanityFetch<SanityHomePage | null>({
     query: HOME_PAGE_QUERY,
     tags: ['homePage'],
   })
@@ -458,8 +466,8 @@ export const getContactPage = cache(async function getContactPage(): Promise<San
 
 // ── Stores ─────────────────────────────────────────────────────────────────
 //
-// The only query for Store documents. Every consumer (Contact, later Homepage
-// and Footer) uses getStores(), so eligibility and order never diverge
+// The only query for Store documents. Every consumer (Contact, the Homepage,
+// later the Footer) uses getStores(), so eligibility and order never diverge
 // (lib/stores/stores.ts). The filter and order are re-applied in code.
 
 export const STORES_QUERY = `

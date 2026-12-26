@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { HOMEPAGE_SOURCE, loadHomepage } from './homepageSource'
 
-test('the Homepage renders its fallback until the reviewed PR 5 cutover (current state)', () => {
+test('the Homepage renders its fallback until the reviewed cutover (current state)', () => {
   assert.equal(HOMEPAGE_SOURCE, 'fallback', 'changing the source is a reviewed cutover: update this test with it')
 })
 
@@ -21,6 +21,11 @@ test('in fallback mode the Homepage document is never read, even if published', 
 
 test('the route and its metadata both go through the switch', () => {
   const source = readFileSync(join(__dirname, '../../app/(site)/page.tsx'), 'utf8')
-  assert.equal((source.match(/loadHomepage\(HOMEPAGE_SOURCE, getHomePage\)/g) ?? []).length, 2, 'generateMetadata and the page')
+  // One shared loader reads the document through the switch...
+  assert.equal((source.match(/loadHomepage\(HOMEPAGE_SOURCE, getHomePage\)/g) ?? []).length, 1, 'one read, in the shared loader')
   assert.doesNotMatch(source, /getHomePage\(\)/, 'no direct read of the Homepage document')
+  // ...and both generateMetadata and the page use it, so they resolve the same content.
+  const body = (name: string) => source.slice(source.indexOf(`function ${name}(`)).split(/\n}\n/)[0]
+  assert.match(body('generateMetadata'), /loadHomepageData\(/)
+  assert.match(body('HomePage'), /loadHomepageData\(/)
 })

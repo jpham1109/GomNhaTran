@@ -130,28 +130,12 @@ export type SanityPortableTextBlock = {
 
 // ── Section types ──────────────────────────────────────────────────────────
 
+/** The About page hero (ABOUT_PAGE_QUERY). The Homepage uses SanityHomeHero. */
 export type SanityHeroSection = {
   headline: string
   subheadline: string | null
   image: SanityImage
   cta: SanityCta | null
-}
-
-export type SanityTeaserSection = {
-  headline: string
-  body: string
-  image: SanityImage | null
-  cta: SanityCta | null
-}
-
-export type SanityFeaturedCollectionsSection = {
-  headline: string
-  collections: SanityCollectionCard[]
-}
-
-export type SanityFeaturedProductsSection = {
-  headline: string
-  products: SanityProductCard[]
 }
 
 // ── Card types (used in grids / lists) ────────────────────────────────────
@@ -203,15 +187,6 @@ export type SanityNavigation = {
 export type PageAvailability = {
   contactPage: boolean
   aboutPage: boolean
-}
-
-/** The pre-PR 5 Homepage projection (legacy rendering, replaced in PR 5). */
-export type SanityLegacyHomePage = {
-  hero: SanityHeroSection
-  featuredCollections: SanityFeaturedCollectionsSection | null
-  featuredProducts: SanityFeaturedProductsSection | null
-  aboutTeaser: SanityTeaserSection | null
-  seo: SanitySeo | null
 }
 
 // ── Homepage (HOME_PAGE_QUERY) ─────────────────────────────────────────────

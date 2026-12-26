@@ -5,10 +5,11 @@
  *  - 'fallback': the built-in fallback page. The `homePage` document is not
  *    read at all, by the page or its metadata, so publishing it (even by
  *    accident) changes nothing on the site.
- *  - 'homePage': the CMS Homepage. Switched in the reviewed PR 5 cutover,
- *    together with the new rendering; the current legacy rendering still
- *    reads merchandise fields and the story CTA, which are hidden in the
- *    Studio but not a runtime safeguard.
+ *  - 'homePage': the CMS Homepage, rendered by section state
+ *    (lib/home/homepage.ts): the published document when its hero is
+ *    complete, otherwise still the fallback. The query never projects the
+ *    legacy merchandise sections or the story CTA. Switched in a separate,
+ *    reviewed cutover commit after PR 5's rendering is verified.
  *
  * Imported by the app and tests, so it uses no path aliases.
  */
