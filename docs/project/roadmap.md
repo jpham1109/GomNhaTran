@@ -90,6 +90,18 @@ a complete, polished brand site ready for public launch.
 - ⬜ Contact action constructs `new Resend()` at module scope, which throws when
   `RESEND_API_KEY` is unset; submissions then fail with an unhandled error instead of the
   friendly message (fails closed, no email sent). Fix with the PR 8 delivery work.
+- ⬜ **Duplicate element IDs from inlined logo SVGs** (technical debt, recorded 2026-12-25;
+  pre-existing, not introduced by PR 5). The exported logo variants in `components/icons/`
+  keep Inkscape's element IDs (`svg1`, `defs1`, `layer-MC0`, `path37`–`path39`, and
+  `path1`… in the boxed variant), and SVGR inlines them unchanged (`svgo: false` in
+  `next.config.ts`, to keep the logo's origin transform intact). Every `<Logo>` on a page
+  therefore repeats the same IDs: Navbar and Footer on every route, plus the brand
+  statement seal and image placeholders (`Media`) on the Homepage. Duplicate IDs are
+  invalid HTML and can confuse assistive technology and `getElementById`. No element in
+  these files references an ID (no `url(#…)` or `href="#…"`), so they are inert and can be
+  removed. Fix: strip the `id` attributes from the four exported SVGs (or have the export
+  script omit them) and add a test that no SVG in `components/icons/` contains `id=`;
+  verify the rendered logos are unchanged.
 
 ### Studio refinements (observed 2026-12-17, PR 2 verification; deferred)
 
