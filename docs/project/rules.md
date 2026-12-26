@@ -217,7 +217,8 @@ The checks are complementary, not interchangeable: passing tests do not prove th
 type-checks or builds, and a successful build does not exercise the tests.
 
 Build environment: `.env.local` with `NEXT_PUBLIC_SANITY_PROJECT_ID` and
-`NEXT_PUBLIC_SANITY_DATASET` only. No token is needed, and `SITE_INDEXING` stays unset
+`NEXT_PUBLIC_SANITY_DATASET` only. No token is needed (draft preview stays off without
+`GNT_DRAFT_PREVIEW_ENABLED` and `SANITY_API_READ_TOKEN`), and `SITE_INDEXING` stays unset
 (noindex by default; `docs/project/hosting.md` → "Search indexing"). Prerendering reads
 published content from the dataset; it never writes. While the dev server is running,
 build in a separate worktree so `.next` is not shared.

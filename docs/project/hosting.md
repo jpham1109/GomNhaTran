@@ -402,11 +402,12 @@ deferred: authentication and content access work without it.
 
 ### Rules
 
-- **No secrets in Vercel for now.** The site reads published content from the public
-  dataset without a token. `SANITY_API_READ_TOKEN` in `.env.local` is unused by the code
-  and is not added to Vercel (the Sanity project has no API tokens, so the local value is
-  dead and can be removed). Server-only secrets (e.g. Resend in PR 8, a preview token in
-  PR 6) are added as Sensitive variables, never with a `NEXT_PUBLIC_` prefix.
+- **No secrets in Vercel until approved.** Public pages read published content from the
+  public dataset without a token. Since PR 6, `SANITY_API_READ_TOKEN` is used only by
+  draft preview, server-side, and only when `GNT_DRAFT_PREVIEW_ENABLED` is `true`
+  ("Draft preview (PR 6)"); neither is set in Vercel yet, and the old local value is
+  dead (the Sanity project has no API tokens). Server-only secrets (the preview token,
+  Resend in PR 8) are added as Sensitive variables, never with a `NEXT_PUBLIC_` prefix.
 - **CORS: exact origins only**, never wildcards such as `https://*.vercel.app` (with
   credentials, any site on that domain could make logged-in requests). A branch Preview
   URL is not in CORS, so its Studio can't log in; verify the Studio on the stable URL, or
@@ -434,7 +435,9 @@ exactly `true`. Unset, empty, `false`, `TRUE`, `1`, `yes` or a typo all mean noi
 `<meta name="robots" content="noindex, nofollow">` on every page and `robots.txt` with
 `Disallow: /`. `/studio` and all its routes are **always** noindex, also after launch,
 and so are `/api` responses (header).
-Pages must not set their own `robots` metadata (a test enforces this).
+Pages must not set their own `robots` metadata (a test enforces this). The one exception:
+every page rendered in draft preview is `noindex, nofollow` whatever `SITE_INDEXING`
+says (`app/(site)/layout.tsx`; preview responses are also `private, no-store`).
 
 The value is read at build time, so changing it needs a new deployment. Do not set it on
 any environment until the public launch, and then only on Production.
@@ -507,7 +510,8 @@ without review):
 - [ ] A fresh, verified backup is taken before the owner's first edits ("Backups").
 - [ ] Decisions on the remaining Studio actions: Tasks, "Paste document" on singletons and
       "Untitled" for unpublished singletons (`roadmap.md` → "Studio refinements").
-- [ ] Secure draft preview on staging works for her (PR 6).
+- [ ] Secure draft preview on staging works for her (PR 6; "Draft preview (PR 6)" →
+      owner acceptance).
 - [ ] Protected preview acceptance includes **hydration-error monitoring**: with the
       browser console open, cold loads (fresh profile or cleared cache) and warm reloads
       of the Homepage and Contact page at mobile and desktop widths show no React
@@ -553,6 +557,156 @@ without review):
       drafts that meet the rules. Onboarding material explains that this list is
       eligibility, not what the site shows, and that anything published is publicly
       readable even when the site does not display it.
+
+### Draft preview (PR 6)
+
+Lets signed-in editors see **unpublished Homepage and Store content** on the site before
+publishing. Design: `architecture.md` → "Draft preview (PR 6)". Everything fails closed:
+without the switch, the token, a valid preview secret and a valid session, the site shows
+published content (or the fallback) only.
+
+**What it covers.** Only the Homepage (`/`) renders drafts: the Homepage document and the
+Store rows on it. Every other page, the navigation, site settings, page availability and
+the Contact page (both Contact source switches) stay published. `HOMEPAGE_SOURCE =
+'fallback'` turns draft rendering off as well.
+
+#### Configuration (not yet done: needs approval)
+
+| Variable | Value | Vercel environment | Notes |
+| -------- | ----- | ------------------ | ----- |
+| `GNT_DRAFT_PREVIEW_ENABLED` | exactly `true` | **Production only** (the protected stable URL) | Server-only. Anything else, or unset, disables preview (fail-closed, like `SITE_INDEXING`) |
+| `SANITY_API_READ_TOKEN` | a dedicated **Viewer** robot token | **Production only**, type **Sensitive** | Server-only; never `NEXT_PUBLIC_`; never in Git, chat, logs, screenshots or URLs |
+
+- **Branch (Preview) deployments stay token-free** by default, so preview is unavailable
+  there (the enable route answers 404). The Studio cannot log in on branch URLs anyway
+  (CORS is exact-origin).
+- Vercel applies variable changes to **new deployments** only: redeploy after changing
+  either variable.
+- **No CORS change is needed.** The Studio is served from the same origin as the site
+  (`/studio`), which is already in CORS; the preview action talks only to that origin.
+- Deployment protection, CORS and indexing settings are unchanged by PR 6.
+
+**Token setup** (by the maintainer, when approved; Claude never creates tokens):
+1. sanity.io/manage → project → API → Tokens → Add API token, name `gnt-draft-preview`,
+   permission **Viewer** (read-only; reads drafts, cannot write).
+2. Copy the value once into Vercel (Production, Sensitive) as `SANITY_API_READ_TOKEN`, and
+   set `GNT_DRAFT_PREVIEW_ENABLED=true` (Production). Redeploy.
+3. For the local positive integration tests only: put the same or a second Viewer token in
+   `.env.local` (gitignored), replacing the old unused value, plus
+   `GNT_DRAFT_PREVIEW_ENABLED=true`. Remove both afterwards if no longer needed.
+4. Record the token's name and creation date here (never its value).
+
+**Revocation versus rotation.**
+- *Rotation* (routine, or after suspected exposure while the old token must keep working
+  until the switch): create a new Viewer token, replace `SANITY_API_READ_TOKEN`, redeploy,
+  then delete the old token. Preview sessions are signed with a key derived from the
+  token, so rotation ends every open preview session; editors re-open preview from the
+  Studio.
+- *Revocation* (immediate): delete the token in sanity.io/manage. Draft reads fail at once;
+  pages in an open preview show "Không tải được bản nháp" and **no content** (never
+  published content dressed as a preview), and new preview entries are refused (the
+  secret cannot be looked up). Then set `GNT_DRAFT_PREVIEW_ENABLED` to `false` (or remove
+  the token variable) and redeploy so the indicator no longer appears, or rotate in a new
+  token.
+
+**Rollback.** In order of reach: (1) set `GNT_DRAFT_PREVIEW_ENABLED=false` and redeploy
+(preview off; open sessions show "Phiên xem trước đã kết thúc" and published content);
+(2) delete the token; (3) revert the PR 6 commits. Published rendering, static caching and
+indexing do not depend on preview, so none of these affects ordinary visitors.
+
+#### Owner workflow
+
+1. In the hosted Studio (stable URL, her own login), open the Homepage (**Trang chủ**) or a
+   Store and edit as usual; drafts save automatically.
+2. Open the **…** menu beside **Publish** at the bottom of the document and choose
+   **Xem trước trên trang web**.
+   A new tab opens the Homepage with her drafts. If the browser blocks the new tab, a
+   dialog offers **Mở bản xem trước**: clicking it opens the tab.
+3. A dark-red bar at the bottom of every page says **Đang xem trước bản nháp**, that only
+   the Homepage and Store content are drafts, and that preview applies to **every tab of
+   that browser** (the preview cookies belong to the browser, not the tab) and ends one
+   hour after opening. Other pages in that browser are the published versions.
+4. **Thoát xem trước** ends preview and returns to the published Homepage. After an hour
+   the bar says **Phiên xem trước đã kết thúc**; open preview again from the Studio.
+5. Publishing still follows review. Preview shows what publishing would show, using the
+   same rules: a Store appears only if it is marked visible on the website and confirmed
+   by the owner, private locations never show an address, and hours appear only when
+   confirmed.
+
+#### Privacy notes
+
+- **Preview secrets are short-lived bearer credentials.** Each click creates one: a draft
+  system document (`sanity.previewUrlSecret`, readable only with a token) written by the
+  editor's own Studio session. Anyone holding a secret could enter preview until it
+  expires one hour after creation; it is not single-use. It is sent in a form body, never
+  in a URL, and the site never logs it. Expired secrets are deleted by the library the
+  next time a preview is opened, so a few may appear in dataset exports; they are not
+  business content. Shared ("share preview") secrets are never accepted.
+- **Assets are not confidential because a draft uses them.** Uploading an image or file in
+  the Studio creates a public asset with a permanent CDN URL, readable by anyone who has
+  the URL, whether or not the draft is ever published. Do not upload anything that must
+  stay private.
+- Draft *documents* are not readable without a token; that is what keeps unpublished
+  text private, with or without Vercel protection.
+
+#### Verification record (2026-12-26, before merge)
+
+Local production builds of the branch in disposable copies, no real token:
+- `/` and the other CMS pages remain static (`○`, revalidate 1m); ordinary responses are
+  `s-maxage=60, stale-while-revalidate`, cache HIT, no preview markup, unchanged before,
+  during and after a preview session.
+- Preview off: enable → 404 (POST) / 405 (GET); the real Draft Mode cookie alone → published
+  content, "ended" notice, noindex, `private, no-store`; a forged Draft Mode cookie →
+  ordinary cached page.
+- Preview on with an invalid token (real API): no Origin, cross-origin, `Sec-Fetch-Site:
+  cross-site` → 403; secret only in the URL, JSON body, malformed or unknown secret → 401;
+  no cookie set on any failure. A valid session whose draft read fails (401 from Sanity)
+  → notice only, no content; the token appears in no log.
+- Positive path against a local stub of the query API (real GROQ via groq-js over a modelled
+  drafts perspective): draft-only Homepage, a draft override of a published Store, a draft
+  that hides a visible Store, a draft-only unconfirmed Store (excluded), a duplicate slug
+  (one row, shared order), a private draft Store (no address). Expired, foreign-origin
+  and shared-access secrets → 401. Valid entry → 303 to `/` with `__prerender_bypass`
+  and `gnt-preview-session` (HttpOnly, Secure, SameSite=Lax, Max-Age 3600). With
+  `SITE_INDEXING=true`: ordinary pages `index, follow`, preview pages `noindex, nofollow`.
+  Exit → both cookies cleared, published page. Browser: banner at 390 px and desktop,
+  cookies invisible to page scripts, exit button works, no console or hydration errors.
+- Build output: no token variable name, preview switch or draft client code in browser
+  chunks; Studio-only chunks are not loaded by site pages; no fixture content.
+- Studio (dev, production dataset, read-only): **Xem trước trên trang web** appears in
+  the Homepage's **…** menu beside Publish. Not clicked: running it writes a preview
+  secret, which belongs to the approved positive integration test.
+
+**Still required:**
+- [ ] **Positive integration test before merge**, locally, with an approved Viewer token
+      and approved draft content: a draft-only Homepage and an unpublished edit to a
+      published Store render in preview; an ordinary browser session at the same time
+      shows published content or the fallback; response headers as above; exit restores
+      the published page; the Studio action opens preview (including the blocked-popup
+      dialog).
+- [ ] **Owner acceptance after merge** on the stable protected deployment (after the
+      configuration above): the owner workflow end to end, at mobile and desktop widths,
+      with the hydration-error check ("Owner access" acceptance).
+
+#### PR 9 security gate (before removing deployment protection)
+
+Draft privacy must not depend on Vercel protection. Before protection is removed, verify
+on the production deployment and record the results here:
+- [ ] Logged-out visitors: `/` and every page show published content only; no
+      `data-preview-banner`; `X-Robots-Tag`/robots meta as intended for launch.
+- [ ] `POST /api/draft-mode/enable` with no secret, a forged or expired secret, a
+      shared-access secret, cross-origin, or by GET is refused (401/403/405) and sets no
+      cookie; a forged `__prerender_bypass` or `gnt-preview-session` cookie renders
+      published content.
+- [ ] Preview responses are `private, no-store` and noindex even with `SITE_INDEXING=true`;
+      ordinary responses remain cacheable and contain no draft content after a preview
+      session in another browser.
+- [ ] Browser bundles contain no token, token variable name or draft client; the token is
+      a Viewer token, Production-only, Sensitive; branch deployments have none.
+- [ ] Anonymous Sanity API and CDN queries return no drafts (including preview secrets).
+- [ ] Sanity project members with write access are reviewed: anyone who can write drafts
+      can create preview secrets.
+- [ ] Decision recorded: keep preview enabled after launch, or turn it off.
 
 ### Contact form on staging
 

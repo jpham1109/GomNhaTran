@@ -16,6 +16,7 @@ The site uses the Next.js App Router under `app/(site)/`.
 | `/collections/[slug]` | `app/(site)/collections/[slug]/page.tsx` |
 | `/products/[slug]`    | `app/(site)/products/[slug]/page.tsx` |
 | `/contact`            | `app/(site)/contact/page.tsx` (Stores & Contact; store sections anchored at `#store-<slug>` once stores are the locations source) |
+| `/api/draft-mode/enable`, `/api/draft-mode/disable` | Draft preview entry and exit, POST only (PR 6, "Draft preview" below) |
 
 The `(site)` route group applies shared layout without affecting the URL.
 
@@ -32,6 +33,8 @@ All CMS data flows through named query functions in `lib/sanity/queries.ts`.
 - Routes and layouts call named query functions directly.
 - Section components receive data via props from their parent route or layout.
 - Never call `sanityFetch` or the Sanity client directly from components or routes.
+- The only other client is the server-only draft client (`lib/sanity/draftClient.ts`),
+  used solely by draft preview through `lib/preview/` ("Draft preview (PR 6)").
 - Query functions are wrapped with React `cache()` for per-request deduplication.
 
 ### Types
@@ -81,6 +84,10 @@ regenerated → HIT. Tags are kept for a future `revalidateTag` webhook.
 Query functions use React `cache()` to deduplicate calls within a single render pass.
 
 On-demand revalidation via `revalidateTag` webhooks is planned but not yet implemented.
+
+Draft preview reads bypass this cache entirely (`cache: 'no-store'`, no tags) and render
+only in Next.js Draft Mode, whose responses are `private, no-store`; ordinary requests
+keep the static, ISR-cached pages ("Draft preview (PR 6)").
 
 ---
 
@@ -304,7 +311,8 @@ request by a pure view model and shared by the page and its metadata.
   the built-in fallback. `getStores()` and `getPageAvailability()` are read alongside;
   stores only when there is a document. React `cache()` dedupes the loader between the page
   and `generateMetadata`. The view model does no fetching, caching, authentication or
-  draft-mode work, so PR 6 preview can feed it a draft through the same pipeline.
+  draft-mode work; PR 6 preview feeds it drafts through the same pipeline ("Draft
+  preview (PR 6)").
 - **Query** (`HOME_PAGE_QUERY`): exactly the rendered fields — hero (eyebrow, headline,
   subheadline, image, CTA), story (eyebrow, headline, body, image, detail image), craft
   (eyebrow, title, intro, stages with `_key`, title, body, image), brand statement, stores
@@ -367,6 +375,85 @@ request by a pure view model and shared by the page and its metadata.
   column evenly. From `lg` the composition sits in its grid column unchanged.
 - **Language:** editor text carries no `lang` attribute (localization undecided); Homepage
   headings use the Vietnamese-safe line heights regardless.
+
+---
+
+## Draft preview (PR 6)
+
+Signed-in editors preview **unpublished Homepage and Store content** on `/` before
+publishing. Operations (token, environment, owner workflow, rollback, PR 9 gate):
+`hosting.md` → "Draft preview (PR 6)".
+
+**Same route, Next.js Draft Mode.** No separate preview route or renderer. `/` stays
+static with its one-minute revalidation for everyone else: Draft Mode is read first and
+request cookies only when it is enabled (`lib/preview/server.ts`), so static renders never
+touch them, and Draft Mode responses are rendered on demand as `private, no-store`.
+
+**Authorization** — drafts render only when all of these hold (`resolvePreviewState`,
+`lib/preview/state.ts`); otherwise published content:
+
+| Condition | Where |
+| --------- | ----- |
+| `GNT_DRAFT_PREVIEW_ENABLED` is exactly `true`, a project ID and a read token exist | `lib/preview/config.ts` |
+| Next.js Draft Mode is enabled (its documented API; the cookie is never handled directly) | enable route |
+| A signed session cookie `gnt-preview-session` is valid: HMAC-SHA256 with a key derived from the token (HKDF), constant-time comparison, absolute expiry one hour after entry, never extended, checked on every request; host-only, HttpOnly, Secure in production, SameSite=Lax | `lib/preview/session.ts` |
+
+States: `off` (no Draft Mode: everyone ordinary), `active` (drafts), `ended` (Draft Mode
+cookie left but session expired, preview switched off or token rotated: published content
+with a notice and an exit button).
+
+**Entry** (`app/api/draft-mode/enable/route.ts`, POST only). Checks in this order, each
+independently: preview configured (else 404) → same-origin POST: `Origin` equal to the
+request origin, `Sec-Fetch-Site` `same-origin` when sent (else 403) → a well-formed
+`secret` from a small URL-encoded form body, matching a **personal** preview secret
+(`fetchSecretQuery` from `@sanity/preview-url-secret`, raw perspective, uncached, with the
+token): a draft document under 1 hour old (`SECRET_TTL`, checked by the query and again in
+code) for a Studio on the same origin (`lib/preview/secret.ts`; else 401). The
+shared-access secret is never queried. Then Draft Mode is enabled, the session cookie
+set, and the response is a 303 to the fixed path `/`. No destination is read from the
+request; responses are uncached with `Referrer-Policy: no-referrer`; nothing is logged.
+`next-sanity`'s `defineEnableDraftMode` is deliberately not used: it accepts shared
+secrets, forwards Vercel bypass parameters, takes destinations from the URL and logs the
+client (with its token) on errors in development.
+
+**Studio action** (`sanity/previewAction.tsx`, on `homePage` and `store` only; wording in
+`sanity/previewEntry.ts`). Opens a named window during the click, creates a personal
+secret with the editor's own session (`createPreviewSecret`: writes one
+`sanity.previewUrlSecret` draft and deletes expired ones; nothing else), then POSTs it in a
+hidden form field into that window. If the window was blocked, a confirm dialog submits
+the form into a new tab from a fresh click. No Presentation tool, shared links or visual
+editing.
+
+**Exit** (`app/api/draft-mode/disable/route.ts`): same-origin POST only (the indicator's
+button); disables Draft Mode, expires the session cookie, 303 to `/`. Works even when
+preview is no longer configured.
+
+**Reading drafts** (`lib/sanity/draftClient.ts`, `import 'server-only'`): perspective
+`drafts`, no CDN, no stega, every fetch `cache: 'no-store'` without tags, Viewer token.
+`lib/preview/draftReader.ts` reuses `HOME_PAGE_QUERY`, `STORES_QUERY` and
+`selectPublicStores()`, so eligibility, privacy, ordering and duplicate-slug handling are
+the published rules. `readHomepage()` (`lib/home/homepageSource.ts`) applies
+`HOMEPAGE_SOURCE` to published and draft readers alike: `'fallback'` disables draft
+rendering. Page availability, site settings, navigation and the Contact page stay
+published; the Contact switches are unchanged. A failed draft read (e.g. a revoked token)
+renders `PreviewUnavailable` instead of any content.
+
+**Indicator and indexing.** `app/(site)/layout.tsx` renders `PreviewBanner` (Vietnamese:
+what is previewed, that it applies to every tab of the browser, one-hour limit, exit
+button) on every site page in Draft Mode, and sets `robots: noindex, nofollow` for those
+renders regardless of `SITE_INDEXING`. Crawlers never hold the cookies.
+
+**Without deployment protection (PR 9).** None of the above relies on Vercel protection:
+draft documents and preview secrets are drafts, unreadable without a token; secrets can
+only be created by project members with write access; the token is server-only; sessions
+are signed and short; preview responses are never cached or indexed. The gate is in
+`hosting.md` → "PR 9 security gate".
+
+**Tests:** `lib/preview/access.test.ts` (switch, sessions, request and secret checks),
+`lib/preview/draftReader.test.ts` (draft queries and store rules on a modelled drafts
+perspective, client and token source checks), `lib/preview/routes.test.ts` (state, route
+responses and handler source checks, indicator), `sanity/previewEntry.test.ts` (Studio
+action), plus the robots and source-switch tests.
 
 ---
 

@@ -22,12 +22,12 @@ showroom stays in the vision but does not block this milestone. Decisions and re
 | 4 | Homepage content model — v0 sections in the Studio, optional sections warn instead of blocking, legacy fields hidden, Homepage rendering switch kept on the fallback, "Discard changes" safeguard — merged (#17) (`architecture.md` → "Homepage content model") | ✅ |
 | — | **Owner account onboarding** — the owner joined Vercel and Sanity and opened the protected staging site and the hosted Studio with her own account (reported 2026-12-25; `hosting.md` → "Owner access"). Roles confirmed 2026-12-25: Vercel Billing, Sanity Administrator | ✅ |
 | 5 | Homepage on real CMS data — v0 sections rendered from the published Homepage; `HOMEPAGE_SOURCE` switched to `homePage` in a separate, reviewed commit. No Homepage is published yet, so `/` shows the fallback: CMS-rendered production acceptance is pending a reviewed publication | 🔄 |
-| 6 | Secure draft preview | ⬜ |
+| 6 | Secure draft preview — same-route Next.js Draft Mode, POST-only entry from a Studio action with personal one-hour secrets, signed one-hour sessions, server-only Viewer-token client; Homepage and Store drafts only (`architecture.md` → "Draft preview (PR 6)"). Implemented on `feat/draft-preview`; pending: positive integration test with an approved token before merge, then configuration and owner acceptance on the stable deployment (`hosting.md` → "Draft preview (PR 6)") | 🔄 |
 | — | **Owner editorial onboarding** — after PR 6 (combines the former stages 1 "edit drafts" and 2 "preview drafts on staging"). Draft preparation may start before it (decided 2026-12-25); publication stays subject to review. Acceptance and status: `hosting.md` → "Owner access" | ⬜ |
 | 7 | Shared Footer (needs visual approval) | ⬜ |
 | 8 | Stores & Contact + contact form delivery | ⬜ |
 | — | **Continuous Integration** — GitHub Actions verification on pull requests (separate engineering task, see below) | ⬜ |
-| 9 | Launch-readiness review | ⬜ |
+| 9 | Launch-readiness review — includes the draft-preview security gate before deployment protection is removed (`hosting.md` → "PR 9 security gate") | ⬜ |
 
 Verification record: PR 2 (HEAD `884c23b`), independent maintainer verification on
 2026-12-23 (`rules.md` → "Pre-merge Verification"): `npm test` 86 passed, 0 failed,
@@ -245,7 +245,6 @@ Ideas noted but not yet prioritized.
 
 - ⬜ `@sanity/image-url` with hotspot/crop support
   — unblock once professional photography arrives
-- ⬜ Draft / preview mode (Sanity read token required)
 - ⬜ `revalidateTag` webhook for on-demand ISR
 - ⬜ `components/ui/` — shared UI atoms (buttons, badges)
 - ⬜ `components/portableText/` — custom PortableText renderers
