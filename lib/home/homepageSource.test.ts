@@ -26,6 +26,6 @@ test('the route and its metadata both go through the switch', () => {
   assert.doesNotMatch(source, /getHomePage\(\)/, 'no direct read of the Homepage document')
   // ...and both generateMetadata and the page use it, so they resolve the same content.
   const body = (name: string) => source.slice(source.indexOf(`function ${name}(`)).split(/\n}\n/)[0]
-  assert.match(body('generateMetadata'), /loadHomepageData\(/)
-  assert.match(body('HomePage'), /loadHomepageData\(/)
+  assert.match(body('generateMetadata'), /loadForRequest\(/)
+  assert.match(body('HomePage'), /loadForRequest\(/)
 })
