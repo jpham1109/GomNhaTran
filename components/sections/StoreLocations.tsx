@@ -1,57 +1,11 @@
-import type { PublicStore, VisitStatus } from '@/lib/stores/stores'
-import {
-  activeNotices,
-  formatInterval,
-  groupWeek,
-  isClosedByNotice,
-  type NoticeKind,
-  type StoreNotice,
-  type Weekday,
-} from '@/lib/stores/openingHours'
+import type { PublicStore } from '@/lib/stores/stores'
+import { activeNotices, formatInterval, groupWeek, isClosedByNotice } from '@/lib/stores/openingHours'
+import { NOTICE_LABELS, VISIT_STATUS_LABELS, dayRange, isHoursException, noticeDates } from '@/lib/stores/storePresentation'
 
 // Structural rendering of shared Store documents in the Contact page's current
 // style. The visual redesign of Stores & Contact is scheduled separately (PR 8).
-
-const DAY_NAMES: Record<Weekday, string> = {
-  mon: 'Monday',
-  tue: 'Tuesday',
-  wed: 'Wednesday',
-  thu: 'Thursday',
-  fri: 'Friday',
-  sat: 'Saturday',
-  sun: 'Sunday',
-}
-
-const VISIT_STATUS_LABELS: Record<VisitStatus, string> = {
-  open: 'Open to visitors',
-  appointment: 'By appointment only',
-  temporarilyClosed: 'Temporarily closed',
-  private: 'Not open to visitors',
-}
-
-// Temporary exceptions are labelled so they read as overriding the regular
-// weekly hours, which are labelled "Regular hours" whenever an exception applies.
-const NOTICE_LABELS: Record<NoticeKind, string | null> = {
-  closure: 'Temporary closure',
-  changedHours: 'Changed hours',
-  info: null,
-}
-
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-const formatDate = (date: string) => dateFormat.format(new Date(`${date}T00:00:00Z`))
-
-/** "5 Feb 2027 – 8 Feb 2027", "From …", "Until …", or null for undated notices. */
-function noticeDates({ startDate, endDate }: StoreNotice) {
-  if (startDate && endDate) return startDate === endDate ? formatDate(startDate) : `${formatDate(startDate)} – ${formatDate(endDate)}`
-  if (startDate) return `From ${formatDate(startDate)}`
-  if (endDate) return `Until ${formatDate(endDate)}`
-  return null
-}
-
-function dayRange(days: Weekday[]) {
-  const first = DAY_NAMES[days[0]]
-  return days.length === 1 ? first : `${first} – ${DAY_NAMES[days[days.length - 1]]}`
-}
+// Labels and notice precedence: lib/stores/storePresentation.ts (shared with
+// the Homepage store rows).
 
 type StoreLocationsProps = {
   stores: PublicStore[]
@@ -67,7 +21,7 @@ export default function StoreLocations({ stores, today }: StoreLocationsProps) {
       {stores.map((store) => {
         const notices = activeNotices(store.notices, today)
         const closedToday = isClosedByNotice(store.notices, today)
-        const hoursException = notices.some((notice) => notice.kind === 'closure' || notice.kind === 'changedHours')
+        const hoursException = notices.some(isHoursException)
         return (
           <div key={store.id} id={store.anchorId} className="scroll-mt-32">
             <p className="text-sm font-medium text-text-primary">{store.name}</p>

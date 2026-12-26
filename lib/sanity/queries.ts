@@ -28,7 +28,7 @@ import { STORE_ORDER_GROQ, selectPublicStores, type PublicStore, type StoreRecor
 import type {
   SanitySiteSettings,
   SanityNavigation,
-  SanityHomePage,
+  SanityLegacyHomePage,
   SanityProduct,
   SanityCollection,
   SanityCollectionPreview,
@@ -223,8 +223,8 @@ export const HOME_PAGE_QUERY = `
   }
 `
 
-export const getHomePage = cache(async function getHomePage(): Promise<SanityHomePage | null> {
-  return sanityFetch<SanityHomePage | null>({
+export const getHomePage = cache(async function getHomePage(): Promise<SanityLegacyHomePage | null> {
+  return sanityFetch<SanityLegacyHomePage | null>({
     query: HOME_PAGE_QUERY,
     tags: ['homePage'],
   })

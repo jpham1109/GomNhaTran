@@ -205,11 +205,81 @@ export type PageAvailability = {
   aboutPage: boolean
 }
 
-export type SanityHomePage = {
+/** The pre-PR 5 Homepage projection (legacy rendering, replaced in PR 5). */
+export type SanityLegacyHomePage = {
   hero: SanityHeroSection
   featuredCollections: SanityFeaturedCollectionsSection | null
   featuredProducts: SanityFeaturedProductsSection | null
   aboutTeaser: SanityTeaserSection | null
+  seo: SanitySeo | null
+}
+
+// ── Homepage (HOME_PAGE_QUERY) ─────────────────────────────────────────────
+//
+// What the query returns, not what the Studio guarantees: a published
+// Homepage may hold any subset of these fields (only the hero is required,
+// and Studio validation is not an API boundary), so every field is nullable
+// and an image may lack its upload. Whether a section renders is decided by
+// lib/home/homepage.ts (resolveHomepage) from lib/home/sections.ts.
+
+/** A projected image slot; `url` is null when no image was uploaded. */
+export type SanityImageSlot = {
+  url: string | null
+  alt: string | null
+  caption: string | null
+}
+
+export type SanityHomeHero = {
+  eyebrow: string | null
+  headline: string | null
+  subheadline: string | null
+  image: SanityImageSlot | null
+  /** May be partial or point anywhere: only renderableCta() decides. */
+  cta: SanityCta | null
+}
+
+/** The story teaser (`aboutTeaser`). Its legacy CTA is not projected. */
+export type SanityHomeStory = {
+  eyebrow: string | null
+  headline: string | null
+  body: string | null
+  image: SanityImageSlot | null
+  detailImage: SanityImageSlot | null
+}
+
+export type SanityHomeCraftStage = {
+  _key: string
+  title: string | null
+  body: string | null
+  image: SanityImageSlot | null
+}
+
+export type SanityHomeCraft = {
+  eyebrow: string | null
+  title: string | null
+  intro: string | null
+  stages: SanityHomeCraftStage[] | null
+}
+
+export type SanityHomeBrandStatement = {
+  quote: string | null
+  attribution: string | null
+}
+
+/** Section copy only: the stores themselves come from getStores(). */
+export type SanityHomeStoresSection = {
+  eyebrow: string | null
+  title: string | null
+  intro: string | null
+  image: SanityImageSlot | null
+}
+
+export type SanityHomePage = {
+  hero: SanityHomeHero | null
+  aboutTeaser: SanityHomeStory | null
+  craftProcess: SanityHomeCraft | null
+  brandStatement: SanityHomeBrandStatement | null
+  storesSection: SanityHomeStoresSection | null
   seo: SanitySeo | null
 }
 
