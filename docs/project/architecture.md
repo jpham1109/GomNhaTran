@@ -424,16 +424,17 @@ secrets, forwards Vercel bypass parameters, takes destinations from the URL and 
 client (with its token) on errors in development.
 
 **Studio action** (`sanity/previewAction.tsx`, on `homePage` and `store` only; wording in
-`sanity/previewEntry.ts`). Opens a named window during the click, creates a personal
-secret with the editor's own session (`createPreviewSecret`: writes one
-`sanity.previewUrlSecret` draft and deletes expired ones; nothing else), then POSTs it in a
-hidden form field into that window (`startPreview()` in `sanity/previewEntry.ts`, which
-never throws, so the button always becomes usable again). The Studio only reads whether the
-window is closed and still on this origin, and never writes to it; a reused window that
-has navigated to another site is left alone. If there is no usable window (blocked, a
-browser exception, another site) or the submission fails, a confirm dialog submits the
-form into a new tab from a fresh click (`rel="noopener"`). The form holding the secret is
-always removed from the Studio page. No Presentation tool, shared links or visual
+`sanity/previewEntry.ts`). Two clicks, no pre-opened window. The action's click creates
+a personal secret with the editor's own session (`createPreviewSecret`: writes one
+`sanity.previewUrlSecret` draft and deletes expired ones; nothing else; `prepareSecret()`
+never throws, so the button always becomes usable again). A confirmation dialog then
+offers **Mở bản xem trước**; that fresh click POSTs the secret in a hidden form field to
+the enable route into a new tab (`target="_blank"`, `rel="noopener"`), and the form is
+removed from the Studio page at once, whether or not the submission succeeded. A
+pre-opened named window was rejected: in Chrome, a form with `rel="noopener"` submitted
+into a named window opened earlier by `window.open` reuses that window and keeps its
+`window.opener` (checked 2026-12-27), so `noopener` only works for a new tab, and only a
+fresh click reliably lets the browser open one. No Presentation tool, shared links or visual
 editing.
 
 **Exit** (`app/api/draft-mode/disable/route.ts`): same-origin POST only (the indicator's

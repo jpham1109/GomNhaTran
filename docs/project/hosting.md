@@ -620,9 +620,9 @@ indexing do not depend on preview, so none of these affects ordinary visitors.
    Store and edit as usual; drafts save automatically.
 2. Open the **…** menu beside **Publish** at the bottom of the document and choose
    **Xem trước trên trang web**.
-   A new tab opens the Homepage with her drafts. If the browser blocks the new tab (or
-   the earlier preview tab has since been used for another website), a dialog offers
-   **Mở bản xem trước**: clicking it opens the tab.
+   After a moment a dialog says the preview is ready (**Bản xem trước đã sẵn sàng**);
+   click **Mở bản xem trước** and a new tab opens the Homepage with her drafts. Open it
+   within the hour: an unused preview expires like any other.
 3. A dark-red bar at the bottom of every page says **Đang xem trước bản nháp**, that only
    the Homepage and Store content are drafts, and that preview applies to **every tab of
    that browser** (the preview cookies belong to the browser, not the tab) and ends one
@@ -681,9 +681,14 @@ Local production builds of the branch in disposable copies, no real token:
   or an invalid `Content-Length` → 400; a failure to initialize the draft client, use
   Draft Mode or set the session cookie → generic 500. None sets an authorization cookie
   (a session cookie that cannot be set after Draft Mode was enabled disables it again);
-  nothing is logged. The Studio flow never throws (the button always becomes usable
-  again), leaves a reused window that is now on another site untouched, and falls back to
-  the fresh-click dialog when the window is blocked, unusable or the submission fails.
+  nothing is logged.
+- Studio entry (2026-12-27): Chrome, on a local test page, confirmed that a form with
+  `rel="noopener"` submitted into a named window pre-opened by `window.open` reuses it
+  and keeps `window.opener`; submitted into `_blank` from a click, it opens a new tab
+  without opener, with `Origin` and `Sec-Fetch-Site: same-origin` sent and the secret only
+  in the body. The action therefore uses two clicks with no pre-opened window: the first
+  creates the secret (never throws; the button always becomes usable again), the
+  dialog's click submits into a new tab, and the form is always removed (unit tests).
 - Build output: no token variable name, preview switch or draft client code in browser
   chunks; Studio-only chunks are not loaded by site pages; no fixture content.
 - Studio (dev, production dataset, read-only): **Xem trước trên trang web** appears in
@@ -695,8 +700,8 @@ Local production builds of the branch in disposable copies, no real token:
       and approved draft content: a draft-only Homepage and an unpublished edit to a
       published Store render in preview; an ordinary browser session at the same time
       shows published content or the fallback; response headers as above; exit restores
-      the published page; the Studio action opens preview (including the blocked-popup
-      dialog).
+      the published page; the Studio action's two clicks open preview in a new tab (no
+      popup warning, no opener).
 - [ ] **Owner acceptance after merge** on the stable protected deployment (after the
       configuration above): the owner workflow end to end, at mobile and desktop widths,
       with the hydration-error check ("Owner access" acceptance).
