@@ -41,11 +41,13 @@ async function fixtureParams(searchParams: SearchParams): Promise<FixtureParams>
 // Published Homepage content: the cached public queries (lib/sanity/queries.ts).
 const PUBLISHED = { page: getHomePage, stores: getStores }
 
-// Draft Homepage content, or null when it cannot be read. The error and the
-// client are never logged: it is enough to know that the read failed.
+// Draft Homepage content, or null when it cannot be read: preview no longer
+// configured, the draft client failing to initialize, or the read failing.
+// The error and the client are never logged: it is enough to know that the
+// read failed.
 async function readDraftHomepage() {
-	const reader = getDraftHomepageReader()
 	try {
+		const reader = getDraftHomepageReader()
 		if (reader) return await readHomepage(HOMEPAGE_SOURCE, reader)
 	} catch {}
 	console.error('[preview] Draft Homepage content could not be read; showing a notice instead.')

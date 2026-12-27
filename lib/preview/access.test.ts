@@ -10,6 +10,7 @@ import { SESSION_TTL_SECONDS, createSession, sessionCookieOptions, verifySession
 import {
   SECRET_TTL,
   fetchSecretQuery,
+  isFormMediaType,
   isSameOriginRequest,
   readSecretField,
   validatePreviewSecret,
@@ -86,15 +87,93 @@ test('the enable request must be a same-origin POST', () => {
 })
 
 test('the secret is read only from a small form body with exactly one value', async () => {
-  assert.equal(await readSecretField(post(FORM, 'secret=abc_DEF-123')), 'abc_DEF-123')
-  assert.equal(await readSecretField(post(FORM, 'secret=a&secret=b')), null, 'ambiguous')
-  assert.equal(await readSecretField(post(FORM, 'other=a')), null)
-  assert.equal(await readSecretField(post({ ...FORM, 'content-type': 'application/json' }, '{"secret":"a"}')), null)
-  assert.equal(await readSecretField(post({ ...FORM, 'content-type': 'text/plain' }, 'secret=a')), null)
-  assert.equal(await readSecretField(post(FORM, `secret=${'a'.repeat(2000)}`)), null, 'oversized')
+  assert.deepEqual(await readSecretField(post(FORM, 'secret=abc_DEF-123')), { ok: true, secret: 'abc_DEF-123' })
+  assert.deepEqual(await readSecretField(post(FORM, 'secret=a&secret=b')), { ok: true, secret: null }, 'ambiguous')
+  assert.deepEqual(await readSecretField(post(FORM, 'other=a')), { ok: true, secret: null })
+  assert.deepEqual(await readSecretField(post(FORM, '')), { ok: true, secret: null })
   // A secret in the URL is ignored: only the body counts.
   const inUrl = new Request(`${ORIGIN}/api/draft-mode/enable?secret=abc`, { method: 'POST', headers: FORM, body: '' })
-  assert.equal(await readSecretField(inUrl), null)
+  assert.deepEqual(await readSecretField(inUrl), { ok: true, secret: null })
+})
+
+test('only URL-encoded forms (in UTF-8 if a charset is given) are accepted: 415 otherwise', async () => {
+  for (const type of ['application/x-www-form-urlencoded', 'Application/X-WWW-Form-URLEncoded', 'application/x-www-form-urlencoded; charset=UTF-8', 'application/x-www-form-urlencoded;charset="utf-8"']) {
+    assert.equal(isFormMediaType(type), true, type)
+  }
+  for (const type of [null, '', 'application/json', 'text/plain', 'multipart/form-data; boundary=x', 'application/x-www-form-urlencodedx', 'application/x-www-form-urlencoded; charset=iso-8859-1']) {
+    assert.equal(isFormMediaType(type), false, String(type))
+  }
+  assert.deepEqual(await readSecretField(post({ ...FORM, 'content-type': 'application/json' }, '{"secret":"a"}')), { ok: false, status: 415 })
+  assert.deepEqual(await readSecretField(post({ origin: ORIGIN }, 'secret=a')), { ok: false, status: 415 }, 'text/plain by default')
+})
+
+/** A streamed body: no Content-Length is sent. */
+const streamed = (source: UnderlyingDefaultSource<Uint8Array>, headers: Record<string, string> = FORM) =>
+  new Request(`${ORIGIN}/api/draft-mode/enable`, { method: 'POST', headers, body: new ReadableStream(source), duplex: 'half' } as RequestInit)
+const bytes = (text: string) => new TextEncoder().encode(text)
+
+test('the 1 KB limit applies to the bytes actually read, with or without Content-Length', async () => {
+  assert.deepEqual(await readSecretField(post(FORM, `secret=${'a'.repeat(2000)}`)), { ok: false, status: 413 }, 'oversized')
+  assert.deepEqual(await readSecretField(post({ ...FORM, 'content-length': '5000' }, 'secret=abc')), { ok: false, status: 413 }, 'declared oversized')
+
+  // No Content-Length: an endless stream is cut off just past the limit.
+  let pulled = 0
+  let cancelled = false
+  const endless = streamed({
+    pull(controller) {
+      pulled += 1
+      controller.enqueue(bytes('a'.repeat(100)))
+    },
+    cancel() {
+      cancelled = true
+    },
+  })
+  assert.equal(endless.headers.get('content-length'), null)
+  assert.deepEqual(await readSecretField(endless), { ok: false, status: 413 })
+  assert.ok(pulled <= 12, `stopped reading after ${pulled} chunks`)
+  assert.equal(cancelled, true, 'the rest of the body is not read')
+
+  // A small streamed body without Content-Length is fine.
+  const small = streamed({
+    start(controller) {
+      controller.enqueue(bytes('secret=abc'))
+      controller.enqueue(bytes('_DEF'))
+      controller.close()
+    },
+  })
+  assert.deepEqual(await readSecretField(small), { ok: true, secret: 'abc_DEF' })
+
+  // Exactly at the limit is accepted; one byte more is not.
+  const at = `secret=${'a'.repeat(1024 - 'secret='.length)}`
+  assert.equal((await readSecretField(post(FORM, at))).ok, true)
+  assert.deepEqual(await readSecretField(post(FORM, `${at}a`)), { ok: false, status: 413 })
+})
+
+test('unreadable bodies, invalid Content-Length and invalid UTF-8 are refused with 400', async () => {
+  const failing = streamed({
+    start(controller) {
+      controller.enqueue(bytes('secret='))
+      controller.error(new Error('connection reset'))
+    },
+  })
+  assert.deepEqual(await readSecretField(failing), { ok: false, status: 400 })
+  for (const length of ['abc', '-1', '1e3', '12 34']) {
+    const request = new Request(`${ORIGIN}/api/draft-mode/enable`, { method: 'POST', headers: FORM, body: 'secret=abc' })
+    // Request normally fixes Content-Length; model a client that sent a bad one.
+    const headers = new Headers(request.headers)
+    headers.set('content-length', length)
+    assert.deepEqual(await readSecretField({ headers, body: request.body } as Request), { ok: false, status: 400 }, length)
+  }
+  const invalidUtf8 = streamed({
+    start(controller) {
+      controller.enqueue(new Uint8Array([0x73, 0x65, 0x63, 0x72, 0x65, 0x74, 0x3d, 0xff, 0xfe]))
+      controller.close()
+    },
+  })
+  assert.deepEqual(await readSecretField(invalidUtf8), { ok: false, status: 400 })
+  const consumed = post(FORM, 'secret=abc')
+  await consumed.text()
+  assert.deepEqual(await readSecretField(consumed), { ok: false, status: 400 }, 'already read')
 })
 
 const SECRET = 'MDAxMTIyMzM0NDU1NjY3Nzg4OTlhYWJiY2NkZGVlZmY'

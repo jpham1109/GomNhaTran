@@ -404,14 +404,21 @@ with a notice and an exit button).
 
 **Entry** (`app/api/draft-mode/enable/route.ts`, POST only). Checks in this order, each
 independently: preview configured (else 404) → same-origin POST: `Origin` equal to the
-request origin, `Sec-Fetch-Site` `same-origin` when sent (else 403) → a well-formed
-`secret` from a small URL-encoded form body, matching a **personal** preview secret
+request origin, `Sec-Fetch-Site` `same-origin` when sent (else 403) → a URL-encoded form
+body (UTF-8 if a charset is given; else 415) of at most 1 KB counted on the bytes actually
+read, with or without `Content-Length` (else 413; unreadable, not UTF-8 or an invalid
+`Content-Length`: 400) → a well-formed `secret` from that body, matching a **personal** preview secret
 (`fetchSecretQuery` from `@sanity/preview-url-secret`, raw perspective, uncached, with the
 token): a draft document under 1 hour old (`SECRET_TTL`, checked by the query and again in
 code) for a Studio on the same origin (`lib/preview/secret.ts`; else 401). The
 shared-access secret is never queried. Then Draft Mode is enabled, the session cookie
 set, and the response is a 303 to the fixed path `/`. No destination is read from the
 request; responses are uncached with `Referrer-Policy: no-referrer`; nothing is logged.
+The logic is in `lib/preview/handlers.ts`; the route only wires in Draft Mode, cookies and
+the draft client, which is created inside the handler's error handling. Any unexpected
+failure (draft client initialization, Draft Mode, cookies) is a generic, uncached 500 that
+sets no authorization cookie: Draft Mode is enabled only after every check passes and the
+session is signed, and is disabled again if the session cookie cannot be set.
 `next-sanity`'s `defineEnableDraftMode` is deliberately not used: it accepts shared
 secrets, forwards Vercel bypass parameters, takes destinations from the URL and logs the
 client (with its token) on errors in development.
@@ -420,8 +427,13 @@ client (with its token) on errors in development.
 `sanity/previewEntry.ts`). Opens a named window during the click, creates a personal
 secret with the editor's own session (`createPreviewSecret`: writes one
 `sanity.previewUrlSecret` draft and deletes expired ones; nothing else), then POSTs it in a
-hidden form field into that window. If the window was blocked, a confirm dialog submits
-the form into a new tab from a fresh click. No Presentation tool, shared links or visual
+hidden form field into that window (`startPreview()` in `sanity/previewEntry.ts`, which
+never throws, so the button always becomes usable again). The Studio only reads whether the
+window is closed and still on this origin, and never writes to it; a reused window that
+has navigated to another site is left alone. If there is no usable window (blocked, a
+browser exception, another site) or the submission fails, a confirm dialog submits the
+form into a new tab from a fresh click (`rel="noopener"`). The form holding the secret is
+always removed from the Studio page. No Presentation tool, shared links or visual
 editing.
 
 **Exit** (`app/api/draft-mode/disable/route.ts`): same-origin POST only (the indicator's
@@ -435,13 +447,15 @@ preview is no longer configured.
 the published rules. `readHomepage()` (`lib/home/homepageSource.ts`) applies
 `HOMEPAGE_SOURCE` to published and draft readers alike: `'fallback'` disables draft
 rendering. Page availability, site settings, navigation and the Contact page stay
-published; the Contact switches are unchanged. A failed draft read (e.g. a revoked token)
-renders `PreviewUnavailable` instead of any content.
+published; the Contact switches are unchanged. A failed draft read (e.g. a revoked token),
+including a draft client that fails to initialize, renders `PreviewUnavailable` instead of
+any content; an unexpected failure while reading the preview state counts as `ended`.
 
 **Indicator and indexing.** `app/(site)/layout.tsx` renders `PreviewBanner` (Vietnamese:
 what is previewed, that it applies to every tab of the browser, one-hour limit, exit
 button) on every site page in Draft Mode, and sets `robots: noindex, nofollow` for those
-renders regardless of `SITE_INDEXING`. Crawlers never hold the cookies.
+renders regardless of `SITE_INDEXING`. Crawlers never hold the cookies. Pages already
+open in other tabs reflect entry, expiry and exit on their next request or refresh.
 
 **Without deployment protection (PR 9).** None of the above relies on Vercel protection:
 draft documents and preview secrets are drafts, unreadable without a token; secrets can

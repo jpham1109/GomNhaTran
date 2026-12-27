@@ -8,7 +8,8 @@
  *
  *  1. The request: a same-origin form POST (Origin header equal to the site's
  *     own origin; Sec-Fetch-Site "same-origin" when the browser sends it),
- *     with a small form body holding exactly one `secret`.
+ *     with a URL-encoded form body of at most 1 KB (bytes actually read)
+ *     holding exactly one `secret`.
  *  2. The secret: a well-formed value that matches a personal secret created
  *     less than SECRET_TTL (one hour) ago, for a Studio on this same origin.
  *     It is a short-lived bearer credential, not single-use: anyone holding it
@@ -40,16 +41,69 @@ export function isSameOriginRequest(request: Request): boolean {
   return site === null || site === 'same-origin'
 }
 
-/** The single `secret` field of a small URL-encoded form body, or null. */
-export async function readSecretField(request: Request): Promise<string | null> {
-  const type = request.headers.get('content-type') ?? ''
-  if (!type.toLowerCase().startsWith('application/x-www-form-urlencoded')) return null
-  const declared = Number(request.headers.get('content-length') ?? '0')
-  if (declared > MAX_BODY_BYTES) return null
-  const body = await request.text()
-  if (body.length > MAX_BODY_BYTES) return null
-  const values = new URLSearchParams(body).getAll('secret')
-  return values.length === 1 ? values[0] : null
+export type SecretField = { ok: true; secret: string | null } | { ok: false; status: 400 | 413 | 415 }
+
+/** Whether a Content-Type header is a URL-encoded form, in UTF-8 if a charset is given. */
+export function isFormMediaType(header: string | null): boolean {
+  if (!header) return false
+  const [essence, ...params] = header.split(';').map((part) => part.trim().toLowerCase())
+  if (essence !== 'application/x-www-form-urlencoded') return false
+  return params.every((param) => !param.startsWith('charset=') || /^charset="?utf-8"?$/.test(param))
+}
+
+/**
+ * The bytes of the request body, or null when it holds more than `limit`
+ * bytes. Counts what is actually read, whatever Content-Length says (or when
+ * it is absent), and stops reading as soon as the limit is passed. Throws if
+ * the body cannot be read.
+ */
+async function readBodyBytes(request: Request, limit: number): Promise<Uint8Array | null> {
+  if (!request.body) return new Uint8Array(0)
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > limit) {
+      reader.cancel().catch(() => {})
+      return null
+    }
+    chunks.push(value)
+  }
+  const bytes = new Uint8Array(size)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return bytes
+}
+
+/**
+ * The `secret` field of a small URL-encoded form body. Refuses another media
+ * type (415), a body over MAX_BODY_BYTES as declared or as actually read (413),
+ * and an invalid Content-Length, an unreadable body or one that is not UTF-8
+ * (400). `secret` is null unless the form holds exactly one.
+ */
+export async function readSecretField(request: Request): Promise<SecretField> {
+  if (!isFormMediaType(request.headers.get('content-type'))) return { ok: false, status: 415 }
+  const declared = request.headers.get('content-length')
+  if (declared !== null) {
+    if (!/^\d{1,15}$/.test(declared.trim())) return { ok: false, status: 400 }
+    if (Number(declared) > MAX_BODY_BYTES) return { ok: false, status: 413 }
+  }
+  let text: string
+  try {
+    const bytes = await readBodyBytes(request, MAX_BODY_BYTES)
+    if (!bytes) return { ok: false, status: 413 }
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return { ok: false, status: 400 }
+  }
+  const values = new URLSearchParams(text).getAll('secret')
+  return { ok: true, secret: values.length === 1 ? values[0] : null }
 }
 
 /** The fields fetchSecretQuery projects. */

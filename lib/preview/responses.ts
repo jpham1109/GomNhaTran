@@ -25,6 +25,8 @@ export function redirectHome(): Response {
   return new Response(null, { status: 303, headers: { ...NO_CACHE, Location: PREVIEW_HOME } })
 }
 
-export function previewFailure(status: 401 | 403 | 404): Response {
+export type FailureStatus = 400 | 401 | 403 | 404 | 413 | 415 | 500
+
+export function previewFailure(status: FailureStatus): Response {
   return new Response(FAILURE_MESSAGE, { status, headers: { ...NO_CACHE, 'Content-Type': 'text/plain; charset=utf-8' } })
 }

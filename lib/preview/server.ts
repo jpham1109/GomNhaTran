@@ -21,11 +21,20 @@ export type { PreviewState }
 export const getPreviewState = cache(async function getPreviewState(): Promise<PreviewState> {
   const draftModeEnabled = (await draftMode()).isEnabled
   if (!draftModeEnabled) return 'off'
-  const session = (await cookies()).get(SESSION_COOKIE)?.value
-  return resolvePreviewState({ draftModeEnabled, config: previewConfig(), session, nowMs: Date.now() })
+  try {
+    const session = (await cookies()).get(SESSION_COOKIE)?.value
+    return resolvePreviewState({ draftModeEnabled, config: previewConfig(), session, nowMs: Date.now() })
+  } catch {
+    // Fail closed without logging: published content, the "ended" notice.
+    return 'ended'
+  }
 })
 
-/** The Homepage and Store draft reader, or null when preview is not configured. */
+/**
+ * The Homepage and Store draft reader, or null when preview is not configured.
+ * Creating the draft client may throw: callers call this inside their error
+ * handling (app/(site)/page.tsx).
+ */
 export function getDraftHomepageReader() {
   const config = previewConfig()
   return config ? draftHomepageReader(draftFetch(createDraftClient(config))) : null

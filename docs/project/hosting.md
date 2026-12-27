@@ -620,12 +620,16 @@ indexing do not depend on preview, so none of these affects ordinary visitors.
    Store and edit as usual; drafts save automatically.
 2. Open the **…** menu beside **Publish** at the bottom of the document and choose
    **Xem trước trên trang web**.
-   A new tab opens the Homepage with her drafts. If the browser blocks the new tab, a
-   dialog offers **Mở bản xem trước**: clicking it opens the tab.
+   A new tab opens the Homepage with her drafts. If the browser blocks the new tab (or
+   the earlier preview tab has since been used for another website), a dialog offers
+   **Mở bản xem trước**: clicking it opens the tab.
 3. A dark-red bar at the bottom of every page says **Đang xem trước bản nháp**, that only
    the Homepage and Store content are drafts, and that preview applies to **every tab of
    that browser** (the preview cookies belong to the browser, not the tab) and ends one
    hour after opening. Other pages in that browser are the published versions.
+   Tabs of the site that were already open do not change by themselves: they show
+   preview, its end after an hour, or its exit only on their next request (a link,
+   a refresh). Refresh any open tab of the site after entering or leaving preview.
 4. **Thoát xem trước** ends preview and returns to the published Homepage. After an hour
    the bar says **Phiên xem trước đã kết thúc**; open preview again from the Studio.
 5. Publishing still follows review. Preview shows what publishing would show, using the
@@ -671,6 +675,15 @@ Local production builds of the branch in disposable copies, no real token:
   `SITE_INDEXING=true`: ordinary pages `index, follow`, preview pages `noindex, nofollow`.
   Exit → both cookies cleared, published page. Browser: banner at 390 px and desktop,
   cookies invisible to page scripts, exit button works, no console or hydration errors.
+- Hardening (unit tests on the enable/exit logic, `lib/preview/handlers.ts`): another
+  media type → 415; a body over 1 KB → 413, counted on the bytes actually read (also
+  without `Content-Length`, reading stops past the limit); an unreadable or non-UTF-8 body
+  or an invalid `Content-Length` → 400; a failure to initialize the draft client, use
+  Draft Mode or set the session cookie → generic 500. None sets an authorization cookie
+  (a session cookie that cannot be set after Draft Mode was enabled disables it again);
+  nothing is logged. The Studio flow never throws (the button always becomes usable
+  again), leaves a reused window that is now on another site untouched, and falls back to
+  the fresh-click dialog when the window is blocked, unusable or the submission fails.
 - Build output: no token variable name, preview switch or draft client code in browser
   chunks; Studio-only chunks are not loaded by site pages; no fixture content.
 - Studio (dev, production dataset, read-only): **Xem trước trên trang web** appears in
@@ -695,8 +708,8 @@ on the production deployment and record the results here:
 - [ ] Logged-out visitors: `/` and every page show published content only; no
       `data-preview-banner`; `X-Robots-Tag`/robots meta as intended for launch.
 - [ ] `POST /api/draft-mode/enable` with no secret, a forged or expired secret, a
-      shared-access secret, cross-origin, or by GET is refused (401/403/405) and sets no
-      cookie; a forged `__prerender_bypass` or `gnt-preview-session` cookie renders
+      shared-access secret, cross-origin, by GET, with another media type or an
+      oversized body is refused (401/403/405/415/413) and sets no cookie; a forged `__prerender_bypass` or `gnt-preview-session` cookie renders
       published content.
 - [ ] Preview responses are `private, no-store` and noindex even with `SITE_INDEXING=true`;
       ordinary responses remain cacheable and contain no draft content after a preview
