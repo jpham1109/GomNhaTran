@@ -653,7 +653,12 @@ indexing do not depend on preview, so none of these affects ordinary visitors.
 - Draft *documents* are not readable without a token; that is what keeps unpublished
   text private, with or without Vercel protection.
 
-#### Verification record (2026-12-26, before merge)
+#### Verification record (2026-12-26, before merge): mocked and stubbed
+
+Everything in this section ran **without** a real token or real draft content: a fake
+token against the real API (failure paths), a local stub of the query API (positive
+path), unit tests and a local Chrome test page. The real integration test follows in the
+next section.
 
 Local production builds of the branch in disposable copies, no real token:
 - `/` and the other CMS pages remain static (`○`, revalidate 1m); ordinary responses are
@@ -695,16 +700,64 @@ Local production builds of the branch in disposable copies, no real token:
   the Homepage's **…** menu beside Publish. Not clicked: running it writes a preview
   secret, which belongs to the approved positive integration test.
 
+#### Real integration verification (2026-12-29, `development` dataset, before merge)
+
+Real Sanity API, real Studio, real Chrome, at commit `fc3c824`. The maintainer's
+dedicated read-only Viewer token was in `.env.local` (git-ignored, untracked; the
+token's value and the preview secrets were never printed or logged). Every server ran
+with `NEXT_PUBLIC_SANITY_DATASET=development` and `GNT_DRAFT_PREVIEW_ENABLED=true` set in
+the process environment; `.env.local` itself was not changed. The Studio, its document
+list and every request confirmed the `development` dataset before anything was written.
+Ran on `localhost:3100`, the only local origin in CORS (no CORS change).
+
+**Test data (temporary, removed afterwards).** The `development` dataset held only system
+documents (12: access groups and retention), so no existing content was in the way. Created
+with the CLI login (`sanity exec --with-user-token`, a script that refused any other
+dataset and used `create`, never replace): a synthetic 1600×1000 gradient image; a
+draft-only `drafts.homePage` ("GNT-IT Trang chủ bản nháp", hero with that image, stores
+section); a published Store `gnt-it-store` ("GNT-IT Cửa hàng ĐÃ XUẤT BẢN", visible,
+confirmed, open with confirmed hours) and its unpublished edit `drafts.gnt-it-store`
+("GNT-IT Cửa hàng BẢN NHÁP", another area label). The Studio action added three
+`sanity.previewUrlSecret` drafts. Nothing else was written.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Viewer token against the real API | Authenticated `raw` and `drafts` reads 200; it read the draft Homepage headline that anonymous requests (200, `null`) cannot. A dry-run write with the token → 403 `mutationError`: read-only. |
+| 2 | Test content | Draft-only Homepage and a published Store with a distinguishable draft edit, as above. |
+| 3 | Studio two-click workflow (dev; then the production build, from a Store document) | **Xem trước trên trang web** in the **…** menu beside Publish → no window opened; the dialog **Bản xem trước đã sẵn sàng** appeared → **Mở bản xem trước** opened one new tab. Works on Homepage and Store documents. |
+| 4 | New tab | URL exactly `http://localhost:3100/` (no secret, no query), `window.opener === null`, empty `document.referrer`, one history entry; preview cookies not visible to page scripts; no secret in the server log. |
+| 5 | Rendering | Draft hero headline, subheadline and image; stores section with "GNT-IT Cửa hàng BẢN NHÁP", its address and hours. The published Store name never appeared in preview. |
+| 6 | Independent session during preview | Cookieless requests at the same time: the published fallback ("Gốm Nhà Trần"), no `GNT-IT` text, no banner; on the production build cache HIT, `s-maxage=60`, `index, follow`, no `Set-Cookie`. |
+| 7 | Headers, noindex, cookies (production build, `SITE_INDEXING=true`) | Entry 303 → `/`, `private, no-store, max-age=0`, `Referrer-Policy: no-referrer`, sets `gnt-preview-session` (HttpOnly, Secure, SameSite=Lax, Max-Age 3600, host-only) and Next.js's `__prerender_bypass` (HttpOnly, Secure, SameSite=None). Preview `/`: `private, no-cache, no-store, max-age=0, must-revalidate`, robots meta `noindex, nofollow` while ordinary pages say `index, follow`. Tampered secret 401, secret only in the URL 401, cross-origin 403, none sets a cookie. A secret already used once was accepted again (bearer, not single-use, as designed). Ordinary cached responses never contained draft content before, during or after preview. |
+| 8 | Exit | **Thoát xem trước** (browser) and a scripted exit → 303 → `/`; both cookies expired (`__prerender_bypass` Expires 1970, `gnt-preview-session` Max-Age 0); the next `/` is the ordinary cached page (published fallback, `index, follow`). |
+| 9 | Console and hydration | Fresh loads and warm reloads of the preview at 1440 px and 500 px windows and in a 390 px same-origin iframe (Chrome would not shrink the window below 500 px): no console errors or warnings, no hydration errors (console capture confirmed with a probe message). At 390 px the bar is 158 px tall, the exit button visible, no horizontal overflow. Same after exit. |
+| 10 | Local production build | Steps 3–9 repeated on `next build` + `next start` (`/` still `○`, revalidate 1m; no token or preview-switch name in browser chunks). |
+
+**Observations (no defects in PR 6 code):**
+- `next start` derives `request.url` from the address it listens on, not from the
+  `Host` header. Behind a local proxy on another port the enable route therefore
+  answered 403 (fail-closed, no cookie set); served directly, entry worked. On Vercel,
+  `request.url` must equal the public origin; this is verified by the owner acceptance
+  below, not yet on Vercel.
+- On draft-mode responses Next.js labels `x-nextjs-cache: HIT`, although it bypasses
+  the response cache (no cache key; `private, no-store`; draft content proved a fresh
+  render, and independent requests never received it). A label only.
+- After the test image was deleted, its CDN URL still answered 200 (CDN caching),
+  illustrating the privacy note above: assets are public and may stay reachable.
+
+**Cleanup.** Deleted exactly the three test documents, the three preview secrets created
+during the test (none existed before) and the test image; the `development` dataset is
+back to its 12 system documents, with no drafts or secrets. The `production` dataset was
+not touched (last update 2026-12-23; no preview secrets; no test content). The temporary
+script, state file and local servers were removed.
+
 **Still required:**
-- [ ] **Positive integration test before merge**, locally, with an approved Viewer token
-      and approved draft content: a draft-only Homepage and an unpublished edit to a
-      published Store render in preview; an ordinary browser session at the same time
-      shows published content or the fallback; response headers as above; exit restores
-      the published page; the Studio action's two clicks open preview in a new tab (no
-      popup warning, no opener).
+- [x] **Positive integration test before merge**: passed on 2026-12-29 (above).
 - [ ] **Owner acceptance after merge** on the stable protected deployment (after the
       configuration above): the owner workflow end to end, at mobile and desktop widths,
-      with the hydration-error check ("Owner access" acceptance).
+      with the hydration-error check ("Owner access" acceptance). Confirm that entry
+      succeeds on Vercel (the enable route sees the public origin) and that the new tab
+      has no opener and no secret in its URL.
 
 #### PR 9 security gate (before removing deployment protection)
 
