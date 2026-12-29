@@ -405,8 +405,8 @@ deferred: authentication and content access work without it.
 - **No secrets in Vercel until approved.** Public pages read published content from the
   public dataset without a token. Since PR 6, `SANITY_API_READ_TOKEN` is used only by
   draft preview, server-side, and only when `GNT_DRAFT_PREVIEW_ENABLED` is `true`
-  ("Draft preview (PR 6)"); neither is set in Vercel yet, and the old local value is
-  dead (the Sanity project has no API tokens). Server-only secrets (the preview token,
+  ("Draft preview (PR 6)"); neither is set in Vercel yet. The project's only API token
+  is the local test token `gnt-draft-preview-local` (see "Tokens in use"). Server-only secrets (the preview token,
   Resend in PR 8) are added as Sensitive variables, never with a `NEXT_PUBLIC_` prefix.
 - **CORS: exact origins only**, never wildcards such as `https://*.vercel.app` (with
   credentials, any site on that domain could make logged-in requests). A branch Preview
@@ -596,6 +596,17 @@ the Contact page (both Contact source switches) stay published. `HOMEPAGE_SOURCE
    `GNT_DRAFT_PREVIEW_ENABLED=true`. Remove both afterwards if no longer needed.
 4. Record the token's name and creation date here (never its value).
 
+**Tokens in use** (names and metadata only; values never recorded):
+
+| Name | Permission | Created | Expires | Purpose | Where |
+|---|---|---|---|---|---|
+| `gnt-draft-preview-local` | Viewer (reads drafts; read-only) | 2026-12-27 18:52 UTC (2026-12-27 13:52 EST; 2026-12-28 01:52 ICT) | 2027-01-26 | PR 6 local positive integration testing | `.env.local` only, never Vercel |
+
+The creation time is from `sanity tokens list` (2026-12-29), which shows labels, roles and
+dates, never values. The Production token `gnt-draft-preview` has not been created yet;
+add its row when it is. Delete `gnt-draft-preview-local` in sanity.io/manage (and its
+`.env.local` value) once local testing is no longer needed, or let it expire.
+
 **Revocation versus rotation.**
 - *Rotation* (routine, or after suspected exposure while the old token must keep working
   until the switch): create a new Viewer token, replace `SANITY_API_READ_TOKEN`, redeploy,
@@ -703,7 +714,7 @@ Local production builds of the branch in disposable copies, no real token:
 #### Real integration verification (2026-12-29, `development` dataset, before merge)
 
 Real Sanity API, real Studio, real Chrome, at commit `fc3c824`. The maintainer's
-dedicated read-only Viewer token was in `.env.local` (git-ignored, untracked; the
+dedicated read-only Viewer token `gnt-draft-preview-local` ("Tokens in use") was in `.env.local` (git-ignored, untracked; the
 token's value and the preview secrets were never printed or logged). Every server ran
 with `NEXT_PUBLIC_SANITY_DATASET=development` and `GNT_DRAFT_PREVIEW_ENABLED=true` set in
 the process environment; `.env.local` itself was not changed. The Studio, its document
