@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { cache } from 'react'
 import { getHomePage, getPageAvailability, getSiteSettings, getStores } from '@/lib/sanity/queries'
 import { buildMetadata } from '@/lib/seo/buildMetadata'
-import { HOMEPAGE_SOURCE, loadHomepage } from '@/lib/home/homepageSource'
+import { HOMEPAGE_SOURCE, readHomepage } from '@/lib/home/homepageSource'
+import { getDraftHomepageReader, getPreviewState } from '@/lib/preview/server'
 import { FALLBACK_INTRO, homepageMetadataInput, resolveHomepage, type HomepageView } from '@/lib/home/homepage'
 import { LOCATIONS_SOURCE } from '@/lib/contact/contentSources'
 import { vietnamDate } from '@/lib/stores/openingHours'
@@ -14,11 +15,13 @@ import HomeStorySection from '@/components/sections/HomeStorySection'
 import HomeCraftSection from '@/components/sections/HomeCraftSection'
 import HomeStatementSection from '@/components/sections/HomeStatementSection'
 import HomeStoresSection from '@/components/sections/HomeStoresSection'
+import PreviewUnavailable from '@/components/PreviewUnavailable'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 type Props = { searchParams: SearchParams }
 
-type HomepageData = { view: HomepageView; availability: PageAvailability }
+// `view` is null only in preview, when draft content could not be read.
+type HomepageData = { view: HomepageView | null; availability: PageAvailability }
 type FixtureParams = { fixture: string | null; stores: string | null; contact: string | null; locations: string | null }
 
 const NO_FIXTURE: FixtureParams = { fixture: null, stores: null, contact: null, locations: null }
@@ -35,14 +38,39 @@ async function fixtureParams(searchParams: SearchParams): Promise<FixtureParams>
 	return { fixture: first('fixture'), stores: first('stores'), contact: first('contact'), locations: first('locations') }
 }
 
+// Published Homepage content: the cached public queries (lib/sanity/queries.ts).
+const PUBLISHED = { page: getHomePage, stores: getStores }
+
+// Draft Homepage content, or null when it cannot be read: preview no longer
+// configured, the draft client failing to initialize, or the read failing.
+// The error and the client are never logged: it is enough to know that the
+// read failed.
+async function readDraftHomepage() {
+	try {
+		const reader = getDraftHomepageReader()
+		if (reader) return await readHomepage(HOMEPAGE_SOURCE, reader)
+	} catch {}
+	console.error('[preview] Draft Homepage content could not be read; showing a notice instead.')
+	return null
+}
+
 // One resolution per request, shared by the page and its metadata so both
 // describe the same content (lib/home/homepage.ts). The document is read only
-// through the reviewed source switch (lib/home/homepageSource.ts).
+// through the reviewed source switch (lib/home/homepageSource.ts), in preview
+// too: with 'fallback', preview shows the fallback.
+//
+// Draft preview (PR 6, lib/preview/): only when the preview state is
+// 'active' are the Homepage and Stores read as drafts, uncached, through the
+// same queries, store policy and view model. Page availability, site settings
+// and navigation stay published. If a draft read fails (e.g. a revoked token),
+// nothing is rendered but a notice: never published content that could be
+// mistaken for the preview.
 const loadHomepageData = cache(async function loadHomepageData(
 	fixture: string | null,
 	stores: string | null,
 	contact: string | null,
 	locations: string | null,
+	preview: boolean,
 ): Promise<HomepageData> {
 	const today = vietnamDate()
 	if (process.env.NODE_ENV !== 'production' && fixture) {
@@ -53,20 +81,23 @@ const loadHomepageData = cache(async function loadHomepageData(
 			return { view, availability: data.availability }
 		}
 	}
-	const [page, availability] = await Promise.all([loadHomepage(HOMEPAGE_SOURCE, getHomePage), getPageAvailability()])
-	// Stores are read only when there is a document to render them in.
-	const storeList = page ? await getStores() : []
-	const view = resolveHomepage(page, { availability, stores: storeList, locationsSource: LOCATIONS_SOURCE, today })
+	const [content, availability] = await Promise.all([
+		preview ? readDraftHomepage() : readHomepage(HOMEPAGE_SOURCE, PUBLISHED),
+		getPageAvailability(),
+	])
+	if (!content) return { view: null, availability }
+	const view = resolveHomepage(content.page, { availability, stores: content.stores, locationsSource: LOCATIONS_SOURCE, today })
 	return { view, availability }
 })
 
 const loadForRequest = async (searchParams: SearchParams) => {
-	const { fixture, stores, contact, locations } = await fixtureParams(searchParams)
-	return loadHomepageData(fixture, stores, contact, locations)
+	const [{ fixture, stores, contact, locations }, preview] = await Promise.all([fixtureParams(searchParams), getPreviewState()])
+	return loadHomepageData(fixture, stores, contact, locations, preview === 'active')
 }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
 	const [{ view }, settings] = await Promise.all([loadForRequest(searchParams), getSiteSettings()])
+	if (!view) return { title: 'Bản xem trước không khả dụng' }
 	return buildMetadata({
 		...homepageMetadataInput(view),
 		defaultSeo: settings?.defaultSeo,
@@ -76,6 +107,14 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function HomePage({ searchParams }: Props) {
 	const { view, availability } = await loadForRequest(searchParams)
+
+	if (!view) {
+		return (
+			<main className="surface-paper">
+				<PreviewUnavailable />
+			</main>
+		)
+	}
 
 	// The homepage must render before its document is published (or while its
 	// hero is incomplete), so `/` (and the logo link) never leads to a 404.

@@ -22,7 +22,9 @@ const beVietnamPro = Be_Vietnam_Pro({
 
 // Default metadata — individual pages override via their own generateMetadata.
 // `robots` follows the fail-closed SITE_INDEXING policy (lib/site/indexing.ts);
-// pages must not set their own `robots`, or they would bypass it.
+// pages must not set their own `robots`, or they would bypass it. The one
+// exception is app/(site)/layout.tsx, which only ever adds noindex, for
+// responses rendered in draft preview (PR 6).
 export const metadata: Metadata = { title: 'Gốm Nhà Trần', robots: siteRobots() }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
